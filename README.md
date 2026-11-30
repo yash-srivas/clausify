@@ -1,266 +1,142 @@
-# Intelligent Legal Contract & Vendor Risk Analyzer
+# Clausify — Contract & Vendor Risk Analyzer
 
-A production-grade, demo-ready B2B LegalTech SaaS platform that analyzes vendor contracts, flags risky clauses against organizational safe templates using Retrieval-Augmented Generation (RAG), and provides continuous-scroll PDF highlighting with interactive risk remediation workflows.
+Upload a vendor contract PDF, and Clausify flags the clauses that deviate from your organisation's safe template — unlimited liability, auto-renewal traps, one-sided termination — with the exact excerpt highlighted in the PDF and a safer rewrite suggested for each finding.
 
----
+Every excerpt the AI proposes is verified against the extracted contract text (fuzzy match ≥ 0.95) before it is shown. Quotes that cannot be verified are discarded, so findings always point at real text on a real page.
 
-## 1. System Architecture
+![Associate review workspace](screenshots/claymorphism/associate_review.png)
+![Associate dashboard](screenshots/claymorphism/associate_dashboard.png)
+![Partner safe templates](screenshots/claymorphism/partner_templates.png)
+![Login](screenshots/claymorphism/login.png)
+
+## How it works
 
 ```mermaid
-flowchart TD
-    subgraph Client ["Frontend Workspace (Vanilla ES6 + Bootstrap 5.3)"]
-        UI_A["Associate Dashboard & PDF Review"]
-        UI_P["Partner Approvals & Safe Templates"]
-        UI_ADM["Admin Analytics & Audit Telemetry"]
-        PDF_JS["PDF.js Viewer + Highlight Layer"]
-    end
-
-    subgraph BackendGateway ["Backend API Gateway (Node.js 20 / Express)"]
-        AUTH["Auth & RBAC Middleware"]
-        AUDIT["Immutable Audit Logger"]
-        RATE["Rate Limiter & File Validator"]
-        WORKFLOW["Contract State Machine"]
-        AI_CLIENT["Resilient AI Client (Axios + Tenacity)"]
-    end
-
-    subgraph AIService ["AI Microservice (Python 3.11+ / FastAPI)"]
-        PARSER["PyPDF2 Parser (<200 char scanned check)"]
-        CHUNKER["LangChain Recursive Chunker (Page-bounded)"]
-        EMBED["Embedder (Mock 1536d / OpenAI text-embedding-3-small)"]
-        RETRIEVAL["pgvector Cosine Retrieval (<=>)"]
-        RULES["Deterministic Heuristic Rule Engine"]
-        LLM["LLM Reasoner (MockLLM / OpenAI JSON Mode)"]
-        VERIFY["Quote Verifier (Fuzzy Ratio >= 0.95)"]
-        SCORING["Risk Scoring Engine (0-100 Score & Bands)"]
-    end
-
-    subgraph Database ["PostgreSQL 16 with pgvector"]
-        PG_REL["Relational Tables (users, contracts, templates, audit_logs)"]
-        PG_VEC["Vector Tables (contract_chunks, template_clauses)"]
-        HNSW["HNSW Cosine Distance Index"]
-    end
-
-    UI_A -->|HTTP / JWT| BackendGateway
-    UI_P -->|HTTP / JWT| BackendGateway
-    UI_ADM -->|HTTP / JWT| BackendGateway
-
-    BackendGateway -->|SQL Pool| PG_REL
-    BackendGateway -->|X-Internal-Key| AIService
-    
-    AIService -->|Vector Storage & Search| PG_VEC
-    PG_VEC --- HNSW
+flowchart LR
+    UI[Frontend<br/>Vanilla JS + Bootstrap + PDF.js] -->|JWT| API[Backend gateway<br/>Node 20 / Express]
+    API -->|SQL| DB[(PostgreSQL 16<br/>+ pgvector)]
+    API -->|X-Internal-Key| AI[AI service<br/>FastAPI]
+    AI -->|chunks + embeddings| DB
+    AI -->|cosine retrieval| DB
 ```
 
----
+1. **Ingest.** The AI service extracts text page by page (PyPDF2). PDFs with under 200 extractable characters are rejected as scanned documents (HTTP 422). Text is split into page-bounded chunks (1500 chars, 150 overlap) so every chunk knows its page.
+2. **Retrieve.** Chunks are embedded (1536-dim) and stored in pgvector. For each of the 10 benchmark clause types, the closest contract chunks are retrieved by cosine similarity against the safe template clause.
+3. **Analyse.** A deterministic rule engine plus an LLM reasoner (mock by default, OpenAI optional) produce findings per clause type. Each finding's quote is verified against the retrieved chunks; unverified quotes are dropped.
+4. **Score.** Findings are weighted (LOW 1, MEDIUM 3, HIGH 5, multiplied by a per-clause weight) into a 0–100 risk score with LOW / MEDIUM / HIGH bands.
+5. **Review.** Associates inspect findings in a split-screen PDF workspace, accept or dismiss them, and escalate to a partner for approval. Every state change is audit-logged.
 
-## 2. Tech Stack
+## Tech stack
 
-| Layer | Technologies | Key Responsibilities |
-|---|---|---|
-| **Frontend** | HTML5, CSS3, Bootstrap 5.3, Vanilla JavaScript (ES Modules), PDF.js (v3.11.174), Chart.js | Continuous PDF scroll, text layer quote highlight matching, interactive finding cards, responsive admin dashboards |
-| **Backend Gateway** | Node.js 20 LTS, Express 4, `pg` (node-postgres), `jsonwebtoken`, `bcryptjs`, `multer`, `helmet`, `cors`, `express-rate-limit`, `express-validator` | JWT authentication, RBAC authorization, contract lifecycle state machine, audit logging, file streaming |
-| **AI Microservice** | Python 3.11+, FastAPI, Uvicorn, Pydantic v2, `psycopg` (v3) with pgvector, `PyPDF2`, `langchain-text-splitters`, `openai`, `tenacity` | PDF extraction, page-bounded chunking, vector embedding, cosine similarity retrieval, quote verification ($\ge 0.95$), risk scoring |
-| **Database** | PostgreSQL 16 + pgvector | Hybrid relational & vector store, HNSW indexing on 1536-dim embeddings |
-| **Testing** | Jest + Supertest (Backend), Pytest (AI Microservice) | Unit and integration test coverage across all workflow states, mathematical scoring, and quote verification |
+| Layer | Stack |
+|---|---|
+| Frontend | HTML/CSS, Bootstrap 5.3, vanilla JS (ES modules), PDF.js, Chart.js — served statically by the backend |
+| Backend | Node.js 20, Express 4, `pg`, JWT + bcryptjs, multer uploads, helmet, rate limiting |
+| AI service | Python 3.11, FastAPI, psycopg 3 + pgvector, PyPDF2, LangChain text splitters, tenacity |
+| Database | PostgreSQL 16 + pgvector (13 tables, HNSW cosine index, 1536-dim embeddings) |
+| Providers | Mock embedder/LLM by default (deterministic, no API key needed); OpenAI (`text-embedding-3-small`, `gpt-4o-mini`) via env vars |
 
----
+## Setup
 
-## 3. Quickstart & Setup
+Prerequisites: Docker (for PostgreSQL + pgvector), Node.js 20+, Python 3.11+.
 
-### One-Click Double-Click Launcher (Windows)
-Simply double-click **`run.bat`** (or `start.bat`) in the root directory:
-- Verifies and starts Docker / PostgreSQL container (`legal_risk_db`)
-- Runs database migrations and seeds demo accounts & safe templates
-- Launches the AI Microservice (port 8000)
-- Launches the Backend API Gateway & Web App (port 3000)
-- Automatically opens **`http://localhost:3000`** in your default browser
+### Option A: Docker Compose (all services)
 
-To stop all services cleanly with one click, double-click **`stop.bat`**.
-
----
-
-### Prerequisites
-- Docker & Docker Compose **OR** Local PostgreSQL 16 with `pgvector`
-- Node.js 20 LTS or higher
-- Python 3.11 or higher
-
-### Option A: Complete Docker Compose Setup
-To launch all services (Database, AI Service, and Backend) via Docker Compose:
 ```bash
 docker compose up -d
 ```
-All services will start up automatically:
-- Database: `localhost:5432`
-- AI Microservice: `http://localhost:8000`
-- Backend & Web UI: `http://localhost:3000`
 
-### Option B: Local Setup (Recommended for Development)
+- Web UI + API: http://localhost:3000
+- AI service: http://localhost:8000 (health at `/health`)
+- Database: localhost:5432 (`legal_risk_analyzer`)
 
-#### 1. Start Database Container
+Schema and seed data load automatically on first database start (`db/schema.sql`, `db/seed.sql`).
+
+### Option B: Local development
+
 ```bash
-docker run -d --name legal_risk_db -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=legal_risk_db pgvector/pgvector:pg16
-```
+# 1. Database
+docker run -d --name legal_risk_db -p 5432:5432 \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=legal_risk_analyzer pgvector/pgvector:pg16
 
-#### 2. Apply Database Schema & Seeds
-```bash
+# 2. Backend: install, migrate, seed
 cd backend
+cp .env.example .env
 npm install
 npm run db:migrate
 npm run seed
-```
 
-#### 3. Start AI Microservice
-```bash
-cd ai-service
+# 3. AI service
+cd ../ai-service
+cp .env.example .env
 pip install -r requirements.txt
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
 
-#### 4. Start Backend & Frontend Gateway
-```bash
-cd backend
+# 4. Backend + frontend
+cd ../backend
 npm start
 ```
-Open your browser to `http://localhost:3000`.
 
----
+Open http://localhost:3000. On Windows, `run.bat` starts everything (database check, migrations, both services) via `scripts/start_all.js`; `stop.bat` shuts it down.
 
-## 4. Environment Variables Reference
+### Demo accounts (seeded)
 
-### Backend (`backend/.env`)
-| Variable | Default Value | Description |
+| Role | Email | Password |
 |---|---|---|
-| `PORT` | `3000` | HTTP port for backend and frontend static assets |
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/legal_risk_db` | PostgreSQL connection string |
-| `JWT_SECRET` | `super-secret-jwt-key-...` | Secret used to sign authentication tokens |
-| `JWT_EXPIRES_IN` | `8h` | Token expiration time |
-| `AI_SERVICE_URL` | `http://localhost:8000` | Internal URL for the AI FastAPI microservice |
-| `INTERNAL_API_KEY` | `dev-internal-secret-key-32chars-min!` | Shared secret header `X-Internal-Key` |
-| `UPLOAD_DIR` | `uploads/` | Directory storing uploaded contract PDFs |
-| `CORS_ORIGIN` | `*` | Allowed CORS origins |
+| Associate | associate@demo.com | Demo@123 |
+| Partner | partner@demo.com | Demo@123 |
+| Admin | admin@demo.com | Demo@123 |
 
-### AI Microservice (`ai-service/.env`)
-| Variable | Default Value | Description |
-|---|---|---|
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/legal_risk_db` | PostgreSQL connection string |
-| `INTERNAL_API_KEY` | `dev-internal-secret-key-32chars-min!` | Secret required on `X-Internal-Key` header |
-| `EMBEDDING_PROVIDER` | `mock` | `mock` (deterministic unit vectors) or `openai` |
-| `LLM_PROVIDER` | `mock` | `mock` (deterministic pattern reasoner) or `openai` |
-| `OPENAI_API_KEY` | `sk-...` | Optional API key when provider is set to `openai` |
-| `EMBEDDING_MODEL` | `text-embedding-3-small` | OpenAI model name |
-| `LLM_MODEL` | `gpt-4o-mini` | OpenAI LLM model name |
-| `EMBEDDING_DIM` | `1536` | Vector dimensionality (must match schema) |
+Try it: log in as Associate, upload `samples/contract_risky_1.pdf` against the "Standard Safe Vendor Template v1", and open the review workspace.
 
----
+## Environment variables
 
-## 5. Seeded Demo Accounts
+Backend (`backend/.env`): `PORT` (3000), `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` (8h), `AI_SERVICE_URL` (http://localhost:8000), `INTERNAL_API_KEY`, `CORS_ORIGIN` (http://localhost:3000), `UPLOAD_DIR`, `MAX_UPLOAD_MB` (20).
 
-| Role | Email | Password | Pre-configured Responsibilities |
-|---|---|---|---|
-| **Legal Associate** | `associate@demo.com` | `Demo@123` | Uploads vendor PDFs, reviews findings, inspects quotes in PDF, accepts/dismisses findings, escalates to Partner |
-| **Legal Partner** | `partner@demo.com` | `Demo@123` | Reviews escalated contracts, executes Approve/Reject/Request Changes decisions, manages Safe Legal Templates |
-| **System Admin** | `admin@demo.com` | `Demo@123` | Manages users (CRUD + toggle status), inspects immutable audit logs, monitors AI token usage and health telemetry |
+AI service (`ai-service/.env`): `DATABASE_URL`, `INTERNAL_API_KEY` (must match backend), `EMBEDDING_PROVIDER` / `LLM_PROVIDER` (`mock` or `openai`), `OPENAI_API_KEY`, `EMBEDDING_MODEL`, `LLM_MODEL`, `EMBEDDING_DIM` (1536), `TOP_K` (4), `ANALYZE_BATCH_SIZE`, `ANALYZE_BATCH_DELAY_MS`, `UPLOAD_DIR`.
 
----
+## Tests
 
-## 6. End-to-End 5-Step Demo Walkthrough
+Both suites need a **live, migrated and seeded PostgreSQL** — the backend tests drive the real Express app against the database (seeded demo accounts), and the AI-service ingest/end-to-end tests write to the database directly. Start the database first:
 
-### Step 1: Upload a Risky Contract (Associate)
-1. Navigate to `http://localhost:3000` and click the **Legal Associate** quick-login button (`associate@demo.com`).
-2. On the **Contracts Dashboard**, select **Standard Safe Vendor Template v1** and drag & drop `samples/contract_risky_1.pdf`.
-3. Click **Upload & Run AI Risk Analysis**.
-4. The contract appears in the table with status `UPLOADED` $\rightarrow$ `PROCESSING`. The dashboard polls every 3 seconds and seamlessly updates to `IN REVIEW` with an overall risk score (e.g. `78/100 HIGH`).
-
-### Step 2: Interactive PDF Review & Quote Highlighting
-1. Click **Review** on the contract row to open the Split-Screen Workspace (`associate/review.html`).
-2. On the right, notice the **Findings Panel** showing:
-   - Overall Risk Score dial: `78 / 100` (High Risk band)
-   - Risk Filter Chips (`High`, `Medium`, `Low`)
-   - High-severity cards (e.g. Unlimited Liability, Auto-Renewal, Unilateral Termination).
-3. Click any finding card: the left PDF viewer instantly scrolls to the exact page, highlights the text excerpt in red/amber, and applies a pulsing animation.
-4. Click on a highlighted excerpt in the PDF: the right panel instantly focuses the corresponding finding card.
-5. In the finding card:
-   - Click **Copy** to copy the safer suggested rewrite.
-   - Select tone **Firm** and click **Regenerate** to re-prompt the rewrite engine.
-   - Click **Accept** or add a comment thread note.
-6. Click **Submit for Partner Approval** at the bottom right. The contract status transitions to `ESCALATED`.
-
-### Step 3: Partner Approval Workflow (Partner)
-1. Logout and log in as **Legal Partner** (`partner@demo.com`).
-2. Navigate to **Approvals** (`partner/approvals.html`).
-3. Under the **Pending Escalations** tab, locate the submitted contract and click **Review & Decide**.
-4. Review the findings overview, enter a partner note (e.g. *"Approved subject to addendum liability cap"*), and click **Approve**.
-5. The contract status transitions to `APPROVED`.
-
-### Step 4: Safe Template Versioning & Re-embedding (Partner)
-1. In the navigation bar, click **Safe Templates** (`partner/templates.html`).
-2. Select **Standard Safe Vendor Template v1**.
-3. Expand **Limitation of Liability** and modify the safe benchmark text.
-4. Click **Save & Re-embed**.
-5. The template version increments to `v2`, a historical snapshot is recorded in `template_versions`, and background re-embedding updates all pgvector embeddings.
-6. Click **Version History** to inspect the audit snapshot trail.
-
-### Step 5: Executive Analytics & Audit Logs (Admin)
-1. Logout and log in as **System Admin** (`admin@demo.com`).
-2. Navigate to **Analytics** (`admin/analytics.html`): inspect the KPI summary cards, the Ingestion Timeline chart, Risk Distribution donut, and API Token breakdown.
-3. Navigate to **Users** (`admin/users.html`): toggle a user's active status or test password reset.
-4. Navigate to **Audit Logs** (`admin/audit.html`): inspect the immutable log of every upload, status update, and approval with IP and metadata inspection.
-
----
-
-## 7. Risk Scoring Model
-
-The overall contract risk score is normalized to a **0–100 scale** using weighted clause severity points:
-
-$$\text{Total Points} = \sum_{f \in \text{Findings}} \text{Weight}(f.\text{risk\_level}) \times \text{ClauseMultiplier}$$
-
-- **Point Weights**:
-  - `LOW` Risk = 1 pt
-  - `MEDIUM` Risk = 3 pts
-  - `HIGH` Risk = 5 pts
-- **Risk Bands**:
-  - **LOW RISK**: 0 – 33
-  - **MEDIUM RISK**: 34 – 66
-  - **HIGH RISK**: 67 – 100
-
-### Strict Quote Verification
-To eliminate LLM hallucinations:
-1. Every quote proposed by an LLM is extracted and matched against the source chunks retrieved for that contract.
-2. The fuzzy similarity ratio between the quote and retrieved text is evaluated using Levenshtein distance and character bigrams.
-3. If the similarity ratio is **$\ge 0.95$**, the quote is marked `verified = True` and the exact page number is derived directly from the chunk metadata.
-4. If the ratio is **$< 0.95$**, the finding is discarded as a hallucination, ensuring zero ungrounded flags.
-
----
-
-## 8. Test Execution
-
-### Run All Backend Unit & Integration Tests (Jest)
 ```bash
-cd backend
-npm test
-```
-*Executes 29 tests covering Authentication, RBAC Matrix, Mutating Audit Loggers, Contract Workflow State Machine, and PDF Text Layer Quote Matching.*
-
-### Run All AI Microservice Tests (Pytest)
-```bash
-cd ai-service
-pytest
-```
-*Executes 24 tests covering Page-bounded LangChain Chunking, Mock 1536-dim Unit Embedder, Scanned PDF 422 Detection, Heuristic Rule Engine, Strict Quote Verifier, Scoring Algorithm, and End-to-End Analysis.*
-
-### Root Test Command
-From the project root:
-```bash
-npm run test:backend
-npm run test:ai
+docker compose up -d db
+cd backend && npm run db:migrate && npm run seed
 ```
 
----
+Then run the suites:
 
-## 9. Assumptions & Known Limitations
+```bash
+cd backend && npm test        # Jest: 10 files, 68 test cases
+cd ai-service && pytest       # Pytest: 8 files, 30 tests
+```
 
-1. **Scanned PDF Documents**: OCR (Optical Character Recognition) is computationally heavy and intentionally out-of-scope for the real-time MVP. Uploaded PDFs with $<200$ extractable characters immediately trigger HTTP 422 with code `NO_EXTRACTABLE_TEXT`.
-2. **Text-Layer Quote Highlighting**: PDF highlighting operates on the PDF.js HTML textLayer DOM elements rather than destructive PDF canvas modifications. This guarantees instantaneous browser rendering without altering the underlying file.
-3. **Stateless AI Service**: The FastAPI microservice operates as a stateless computational worker. It reads from and writes to the shared PostgreSQL vector database using internal authentication.
-4. **Mock Provider Parity**: The system functions identically in both `MOCK` and `OPENAI` modes. Mock mode generates deterministic 1536-dimensional unit vectors and applies deterministic heuristic reasoning, guaranteeing complete demo functionality without external network dependencies.
+Backend tests cover auth, RBAC, workflow state machine, multi-tenancy, reports, SSE progress, and PDF quote matching. AI-service tests cover chunking, embeddings, ingest, rules, scoring, quote verification, and an end-to-end analysis.
 
+## Key design decisions
+
+- **Quote verification before display.** LLM output is treated as untrusted: a finding is only stored if its excerpt fuzzy-matches the retrieved contract text at ≥ 0.95, and the page number comes from chunk metadata, not the model.
+- **Mock-first providers.** Embeddings and reasoning default to deterministic mocks, so the full pipeline runs offline with no API key; switching to OpenAI is two env vars.
+- **Page-bounded chunks.** Chunks never span pages, which keeps page attribution exact for highlighting.
+- **Two services, one database.** The Express gateway owns auth, workflow, and audit; the FastAPI service is a stateless analysis worker behind an internal API key. Both share one PostgreSQL database (relational + vector).
+- **Worst-finding scoring.** Per clause type, only the highest-severity finding counts toward the score, so duplicate flags on one clause cannot inflate it.
+
+## Limitations
+
+- Scanned/image PDFs are rejected with HTTP 422 — only digital PDFs with extractable text are supported.
+- Mock mode reasoning is heuristic pattern matching, not a real LLM; finding quality with `mock` providers is for demonstration, not legal use.
+- Single shared database between services; no queue — analysis runs synchronously in batches (`ANALYZE_BATCH_SIZE`).
+- No CI yet; tests are run manually against a local database.
+- Not deployed; runs locally via Docker Compose or the Windows launcher.
+- Detection accuracy has not been measured against a labelled contract set.
+
+## Docs
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — system design detail
+- [SRS.md](SRS.md) — requirements specification
+- [postman/](postman/) — API collection
+
+## License
+
+MIT — see [LICENSE](LICENSE).
