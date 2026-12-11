@@ -22,6 +22,11 @@
       "type": "string"
     },
     {
+      "key": "reviewRevision",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "templateId",
       "value": "",
       "type": "string"
@@ -172,6 +177,9 @@
         },
         {
           "name": "Get Contract by ID",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200) pm.collectionVariables.set('reviewRevision', pm.response.json().contract.review_revision);"
+          ] } }],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
@@ -194,9 +202,8 @@
               "script": {
                 "exec": [
                   "const res = pm.response.json();",
-                  "if (Array.isArray(res) && res.length > 0) {",
-                  "    pm.collectionVariables.set('findingId', res[0].id);",
-                  "}"
+                  "if (res.contract?.review_revision !== undefined) pm.collectionVariables.set('reviewRevision', res.contract.review_revision);",
+                  "if (res.findings?.length) pm.collectionVariables.set('findingId', res.findings[0].id);"
                 ],
                 "type": "text/javascript"
               }
@@ -210,9 +217,13 @@
         },
         {
           "name": "Submit Contract for Approval",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "if (pm.response.code === 200) pm.collectionVariables.set('reviewRevision', pm.response.json().contract.review_revision);"
+          ] } }],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"review_revision\":\"{{reviewRevision}}\"}" },
             "url": { "raw": "{{baseUrl}}/api/contracts/{{contractId}}/submit", "host": ["{{baseUrl}}"], "path": ["api", "contracts", "{{contractId}}", "submit"] }
           }
         },
@@ -239,7 +250,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"note\": \"Reviewed deviations; vendor agreed to liability cap in addendum. Approved.\"\n}"
+              "raw": "{\n  \"note\": \"Reviewed deviations; vendor agreed to liability cap in addendum. Approved.\",\n  \"review_revision\": \"{{reviewRevision}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/contracts/{{contractId}}/approve", "host": ["{{baseUrl}}"], "path": ["api", "contracts", "{{contractId}}", "approve"] }
           }
@@ -254,7 +265,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"note\": \"Unacceptable unlimited liability terms and automatic multi-year renewal.\"\n}"
+              "raw": "{\n  \"note\": \"Unacceptable unlimited liability terms and automatic multi-year renewal.\",\n  \"review_revision\": \"{{reviewRevision}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/contracts/{{contractId}}/reject", "host": ["{{baseUrl}}"], "path": ["api", "contracts", "{{contractId}}", "reject"] }
           }
@@ -269,7 +280,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"note\": \"Please request vendor to replace section 8 with standard safe rewrite.\"\n}"
+              "raw": "{\n  \"note\": \"Please request vendor to replace section 8 with standard safe rewrite.\",\n  \"review_revision\": \"{{reviewRevision}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/contracts/{{contractId}}/request-changes", "host": ["{{baseUrl}}"], "path": ["api", "contracts", "{{contractId}}", "request-changes"] }
           }
@@ -281,6 +292,7 @@
       "item": [
         {
           "name": "Update Finding Status",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('reviewRevision', pm.response.json().review_revision);"] } }],
           "request": {
             "method": "PATCH",
             "header": [
@@ -289,13 +301,14 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"accepted\"\n}"
+              "raw": "{\n  \"status\": \"accepted\",\n  \"review_revision\": \"{{reviewRevision}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/findings/{{findingId}}", "host": ["{{baseUrl}}"], "path": ["api", "findings", "{{findingId}}"] }
           }
         },
         {
           "name": "Add Finding Comment",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('reviewRevision', pm.response.json().review_revision);"] } }],
           "request": {
             "method": "POST",
             "header": [
@@ -304,7 +317,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"body\": \"Negotiating this clause with vendor counsel next Tuesday.\"\n}"
+              "raw": "{\n  \"body\": \"Negotiating this clause with vendor counsel next Tuesday.\",\n  \"review_revision\": \"{{reviewRevision}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/findings/{{findingId}}/comments", "host": ["{{baseUrl}}"], "path": ["api", "findings", "{{findingId}}", "comments"] }
           }
@@ -319,6 +332,7 @@
         },
         {
           "name": "Regenerate Rewrite",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('reviewRevision', pm.response.json().review_revision);"] } }],
           "request": {
             "method": "POST",
             "header": [
@@ -327,7 +341,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tone\": \"firm\"\n}"
+              "raw": "{\n  \"tone\": \"firm\",\n  \"review_revision\": \"{{reviewRevision}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/findings/{{findingId}}/rewrite", "host": ["{{baseUrl}}"], "path": ["api", "findings", "{{findingId}}", "rewrite"] }
           }

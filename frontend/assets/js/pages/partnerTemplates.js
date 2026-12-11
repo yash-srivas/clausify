@@ -22,10 +22,13 @@ const STANDARD_CLAUSE_TYPES = [
 let templates = [];
 let selectedTemplateId = null;
 let currentTemplateData = null;
+let canManageTemplates = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
   const user = requireAuth(['partner', 'admin']);
   if (!user) return;
+  canManageTemplates = user.role === 'partner' && Boolean(user.organization_id);
+  document.querySelector('[data-bs-target="#createTemplateModal"]').classList.toggle('d-none', !canManageTemplates);
 
   renderNavbar('partner-templates');
 
@@ -115,13 +118,16 @@ async function selectTemplate(templateId) {
 
     // Activate button visibility
     const activateBtn = document.getElementById('activateBtn');
-    if (currentTemplateData.status !== 'active') {
+    const editable = canManageTemplates && Boolean(currentTemplateData.organization_id);
+    document.getElementById('saveTemplateBtn').classList.toggle('d-none', !editable);
+    if (editable && currentTemplateData.status !== 'active') {
       activateBtn.classList.remove('d-none');
     } else {
       activateBtn.classList.add('d-none');
     }
 
     renderClausesAccordion(currentTemplateData.clauses || []);
+    if (!editable) contentEl.querySelectorAll('input, textarea').forEach((input) => { input.disabled = true; });
 
     loadingEl.classList.add('d-none');
     contentEl.classList.remove('d-none');

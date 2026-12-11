@@ -3,7 +3,7 @@ const db = require('../config/db');
 function sanitizeMetadata(data) {
   if (!data || typeof data !== 'object') return data;
   const sanitized = Array.isArray(data) ? [] : {};
-  const sensitiveKeys = ['password', 'token', 'jwt', 'secret', 'authorization', 'apiKey'];
+  const sensitiveKeys = ['password', 'token', 'jwt', 'secret', 'authorization', 'apiKey', 'otp', 'signature', 'replacement_text'];
 
   for (const [key, value] of Object.entries(data)) {
     if (sensitiveKeys.some((k) => key.toLowerCase().includes(k.toLowerCase()))) {

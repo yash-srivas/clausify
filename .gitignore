@@ -49,8 +49,13 @@ ehthumbs.db
 coverage/
 .nyc_output/
 
-# Temporary files
+# Temporary & local runtime/backup files
 *.tmp
 *.bak
 _backup_frontend/
 scratch/
+.clausify-guide-demo/
+.clausify-witness/
+ClausifyBackups/
+*.pem
+*.dump

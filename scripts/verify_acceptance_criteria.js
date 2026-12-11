@@ -116,7 +116,7 @@ async function run() {
     // 2. Fetch Active Template
     console.log('[Test 2] Fetching active benchmark safe template (AC 2)...');
     const templatesRes = await getJson(`${BASE_URL}/templates?status=active`, associateToken);
-    const templates = templatesRes.templates || templatesRes;
+    const templates = (templatesRes.templates || templatesRes).filter((template) => template.status === 'active');
     if (!templates || templates.length === 0) throw new Error('No active template found');
     activeTemplateId = templates[0].id;
     console.log(`  [PASS] Active Template: "${templates[0].name}" (ID: ${activeTemplateId}, v${templates[0].version})\n`);
@@ -216,20 +216,27 @@ async function run() {
 
     // 6. Test Associate Submit -> Partner Approval Workflow (AC 10)
     console.log('\n[Test 6] Testing Associate submission & Partner approval lifecycle (AC 10)...');
-    await postJson(`${BASE_URL}/contracts/${uploadedContractId}/submit`, {}, associateToken);
+    const review = await getJson(`${BASE_URL}/contracts/${uploadedContractId}/findings`, associateToken);
+    const submission = await postJson(`${BASE_URL}/contracts/${uploadedContractId}/submit`, {
+      review_revision: review.contract.review_revision,
+    }, associateToken);
     console.log('  [PASS] Associate submitted contract for approval -> Status: escalated');
 
     const approveRes = await postJson(
       `${BASE_URL}/contracts/${uploadedContractId}/approve`,
-      { note: 'All deviations verified and approved by Legal Partner.' },
+      { note: 'All deviations verified and approved by Legal Partner.', review_revision: submission.contract.review_revision },
       partnerToken
     );
     console.log(`  [PASS] Partner approved contract -> Status: ${approveRes.contract.status}`);
 
     // 7. Test Partner Template Versioning & Re-embedding (AC 11)
     console.log('\n[Test 7] Testing Template Versioning & Re-embedding (AC 11)...');
+    const { template: editableTemplate } = await postJson(`${BASE_URL}/templates`, {
+      name: `Acceptance benchmark ${Date.now()}`,
+      clauses: [{ clause_type: 'limitation_of_liability', text: 'Liability shall be limited to total fees.' }],
+    }, partnerToken);
     const updateTemplateRes = await putJson(
-      `${BASE_URL}/templates/${activeTemplateId}`,
+      `${BASE_URL}/templates/${editableTemplate.id}`,
       {
         clauses: [
           {
@@ -243,7 +250,7 @@ async function run() {
     );
     console.log(`  [PASS] Template updated to v${updateTemplateRes.template ? updateTemplateRes.template.version : (updateTemplateRes.version || 2)}`);
 
-    const versionsRes = await getJson(`${BASE_URL}/templates/${activeTemplateId}/versions`, partnerToken);
+    const versionsRes = await getJson(`${BASE_URL}/templates/${editableTemplate.id}/versions`, partnerToken);
     const versions = versionsRes.versions || versionsRes;
     console.log(`  [PASS] Historical versions recorded: ${versions.length} snapshots`);
 

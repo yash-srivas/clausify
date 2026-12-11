@@ -2,6 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
+const fs = require('fs');
 const path = require('path');
 const rateLimit = require('express-rate-limit');
 const config = require('./config/env');
@@ -13,6 +14,8 @@ const contractsRoutes = require('./routes/contracts.routes');
 const findingsRoutes = require('./routes/findings.routes');
 const templatesRoutes = require('./routes/templates.routes');
 const adminRoutes = require('./routes/admin.routes');
+const signingRoutes = require('./routes/signing.routes');
+const verifyRoutes = require('./routes/verify.routes');
 
 const app = express();
 
@@ -74,12 +77,23 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api', auditMiddleware);
 
 // Serve Frontend statically with no-cache headers in development so browser immediately receives updates
-const frontendDir = path.join(__dirname, '../../frontend');
+const localFrontendDir = path.join(__dirname, '../../frontend');
+const dockerFrontendDir = path.join(__dirname, '../frontend');
+const frontendDir = process.env.FRONTEND_DIR || (fs.existsSync(localFrontendDir) ? localFrontendDir : dockerFrontendDir);
+const reviewPath = path.join(frontendDir, 'associate', 'review.html');
 app.use(
   express.static(frontendDir, {
     etag: false,
     maxAge: 0,
     setHeaders: (res, filePath) => {
+      if (path.normalize(filePath).toLowerCase() === reviewPath.toLowerCase()) {
+        res.setHeader('Content-Security-Policy', [
+          "default-src 'self'", "base-uri 'none'", "object-src 'none'", "frame-ancestors 'none'",
+          "script-src 'self' 'sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu'",
+          "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net", "font-src 'self' https://cdn.jsdelivr.net",
+          "img-src 'self' data: blob:", "worker-src 'self' blob:",
+        ].join('; '));
+      }
       if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
         res.setHeader('Pragma', 'no-cache');
@@ -96,6 +110,8 @@ app.use('/api/contracts', contractsRoutes);
 app.use('/api/findings', findingsRoutes);
 app.use('/api/templates', templatesRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/signing', signingRoutes);
+app.use('/api/verify', verifyRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

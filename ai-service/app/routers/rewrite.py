@@ -3,6 +3,7 @@ from ..schemas import RewriteRequest, RewriteResponse
 from ..config import settings
 from ..db import get_db
 from ..services.llm import get_llm
+from ..services.verifier import meaningful_rewrite
 
 router = APIRouter(prefix="", tags=["Rewrite"])
 
@@ -42,8 +43,12 @@ async def rewrite_clause(
         tone=req.tone or "neutral"
     )
 
+    replacement = meaningful_rewrite(result.get('suggested_rewrite'))
+    if replacement is None:
+        raise HTTPException(status_code=422, detail={'error': {'code': 'NO_USABLE_REWRITE',
+                            'message': 'No usable replacement was generated. Enter a replacement manually.'}})
     return RewriteResponse(
-        suggested_rewrite=result.get("suggested_rewrite", req.template_clause_text),
+        suggested_rewrite=replacement,
         rationale=result.get("rationale", "Aligned clause language with approved safe legal template.")
     )
 

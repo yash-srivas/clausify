@@ -1,0 +1,1140 @@
+[
+  {
+    "key": "enterprise-saas",
+    "name": "Enterprise SaaS & Data Protection (India)",
+    "kind": "enterprise_saas",
+    "recognize": "\\bsaas\\b|subscription and data",
+    "jurisdiction": "India",
+    "version": 1,
+    "provenance": "Clausify internal demonstration policy. Negotiation guidance; no statutory classification or enforceability determination.",
+    "items": [
+      {
+        "category": "service_scope",
+        "title": "Subscription and service scope",
+        "selector": "subscription.*scope|service scope",
+        "standard": "Provider shall furnish the subscribed features, authorized access and onboarding specified in the service schedule. Material reductions require notice and an agreed remedy.",
+        "safe": [
+          "access",
+          "schedule|onboarding"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "payment_terms",
+        "title": "Subscription charges and billing",
+        "selector": "charges|billing|fees",
+        "standard": "Provider shall invoice on the agreed cycle and identify taxes and usage. Customer shall pay undisputed charges within thirty days of a correct invoice and may dispute a line item without service interruption.",
+        "safe": [
+          "undisputed",
+          "(?:30|thirty) days",
+          "invoice"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "price_changes",
+        "title": "Price adjustments and consent",
+        "selector": "charges|price|billing",
+        "standard": "Prices and billing units are fixed for the current term. Provider shall give sixty days’ written notice of renewal changes, and Customer may reject a price change by declining renewal without penalty.",
+        "safe": [
+          "fixed|renewal",
+          "written notice|consent"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "may increase prices|may change.{0,60}fees|sole discretion.{0,60}(?:change|increase)",
+            "without.{0,40}(?:notice|consent)"
+          ],
+          "reason": "The provider can increase prices or alter billing without advance notice or customer consent. This leaves committed-term costs uncertain."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "auto_renewal",
+        "title": "Renewal and opt-out",
+        "selector": "renewal|renew|term and exit",
+        "standard": "The subscription renews only by affirmative agreement or for no more than twelve months, with at least sixty days’ notice from Provider and a practical written opt-out for Customer.",
+        "safe": [
+          "written agreement|opt.out"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "automatically renew",
+            "successive.{0,35}(?:[2-9][0-9].month|two.year|three.year)|(?:120|150|180|365) days before"
+          ],
+          "reason": "Automatic renewal combines an extended term or early non-renewal deadline with a material lock-in risk."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "termination",
+        "title": "Suspension, exit and refunds",
+        "selector": "renewal|suspension|termination",
+        "standard": "Provider may suspend for an undisputed overdue amount after written notice and a cure period. For provider-caused termination or discontinued material services, Provider shall refund unearned prepaid fees.",
+        "safe": [
+          "cure|uncured",
+          "refund"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "suspend.{0,50}(?:immediately|without notice)",
+            "any disputed invoice|disputed amount"
+          ],
+          "reason": "The agreement permits immediate suspension for disputed amounts, creating continuity risk before the parties resolve the dispute."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "service_levels",
+        "title": "Availability, measurement and remedies",
+        "selector": "availability|service level|uptime",
+        "standard": "Provider shall report measured monthly availability, define maintenance exclusions and give notice. Repeated failures entitle Customer to agreed credits or termination without penalty.",
+        "safe": [
+          "uptime|availability",
+          "service credit",
+          "(?:entitled|receive|shall provide|may claim)"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": {
+          "when": [
+            "no service credits|no contractual remedies"
+          ],
+          "reason": "The text states an uptime target and expressly reports no credits or contractual remedies for repeated unavailability. Confirm whether a separate SLA supplies remedies."
+        },
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "data_ownership",
+        "title": "Customer data and limited processing",
+        "selector": "customer data|output ownership|data processing",
+        "standard": "Customer retains ownership of its data. Provider may process it only on documented instructions to perform, secure and support the services, subject to the agreed retention schedule.",
+        "safe": [
+          "customer property|customer owns|customer retains",
+          "(?:only|solely)"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "data_commercialization",
+        "title": "Restrictions on secondary use",
+        "selector": "data.*commercial|secondary use|data sale",
+        "standard": "Provider shall not sell, advertise with, train external models on, or otherwise commercialize identifiable Customer data without a separate written agreement defining purpose, controls and retention.",
+        "safe": [
+          "shall not sell|must not sell|not sell"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "provider may|provider (?:is permitted|has the right)",
+            "commercially exploit|sell|advertising",
+            "without.{0,55}(?:consent|agreement)|need not seek.{0,30}consent"
+          ],
+          "reason": "The provider receives broad rights to sell or commercially exploit customer-related information without separate consent."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "security_incident",
+        "title": "Security and incident cooperation",
+        "selector": "security incident|security|breach",
+        "standard": "Provider shall implement access controls and encryption, notify Customer promptly after becoming aware of an incident, and supply updates, impact details and remediation assistance. Agree the notice window for the service and applicable obligations.",
+        "safe": [
+          "access controls|encryption|encrypted",
+          "within (?:24|48|72) hours|without undue delay"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "(?:wait|delay).{0,20}(?:[3-9][0-9]|[1-9][0-9]{2}) (?:calendar |business )?days",
+            "breach",
+            "notif"
+          ],
+          "reason": "The provider may wait weeks or months after confirming a breach before notifying the customer. Review response and cooperation timing."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "subprocessors",
+        "title": "Subprocessors and international transfers",
+        "selector": "subprocessors|cross.border|transfers",
+        "standard": "Provider shall maintain a list of subprocessors and processing countries, give advance notice of material changes, offer an objection process, and require equivalent safeguards with continued provider responsibility.",
+        "safe": [
+          "list",
+          "objection",
+          "equivalent"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "any subprocessor|subcontract.{0,30}any",
+            "any country|all countries",
+            "without.{0,90}(?:notification|approval|assessment|consent)"
+          ],
+          "reason": "The agreement permits unrestricted subprocessor selection and international movement without advance control or review."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "confidentiality",
+        "title": "Confidentiality and exceptions",
+        "selector": "confidential",
+        "standard": "Each party shall protect confidential information and permit disclosures to bound representatives and where legally necessary. Public, independently developed and lawfully received information is excluded; trade secrets remain protected while qualifying.",
+        "safe": [
+          "public",
+          "independently developed|independent development",
+          "lawfully received|legally required"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "liability",
+        "title": "Liability exclusions and indemnities",
+        "selector": "liability|indemnity",
+        "standard": "Use a mutual proportionate aggregate cap with identified carve-outs. Allocate third-party indemnity by fault or defined risks, with prompt notice, defense control and a meaningful remedy for serious data or confidentiality failures.",
+        "safe": [
+          "mutual|each party",
+          "cap",
+          "except|carve"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "no liability of any kind|disclaims? all liability|excludes? all liability",
+            "negligence|security failure|data breach"
+          ],
+          "reason": "The provider disclaims broad categories of loss including negligence or security failures. Review the separate customer indemnity and whether meaningful remedies remain."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "ip_ownership",
+        "title": "Platform IP and customer deliverables",
+        "selector": "output ownership|intellectual property|deliverables",
+        "standard": "Provider retains pre-existing platform IP. Customer owns bespoke reports developed exclusively for it or receives a perpetual, irrevocable license sufficient for its operations and exit.",
+        "safe": [
+          "pre-existing",
+          "customer property|customer owns|perpetual"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "destruction_retention",
+        "title": "Data export, deletion and retention",
+        "selector": "data return|deletion|termination",
+        "standard": "Provider shall support a usable export and a reasonable transition window. Provider shall delete data on the agreed schedule, retaining only legally required copies under restricted access and continuing confidentiality.",
+        "safe": [
+          "export",
+          "delet",
+          "legal retention|retention duty"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "governing_law",
+        "title": "Indian law and dispute escalation",
+        "selector": "governing law|disput",
+        "standard": "This Agreement is governed by the laws of India. The parties shall escalate disputes to authorized representatives before proceeding in an agreed forum, subject to mandatory law.",
+        "safe": [
+          "indian law|laws of india",
+          "courts|jurisdiction"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      }
+    ]
+  },
+  {
+    "key": "industrial-procurement",
+    "name": "Industrial Procurement & Installation (India)",
+    "kind": "industrial_procurement",
+    "recognize": "\\bequipment procurement\\b|\\bindustrial equipment\\b",
+    "jurisdiction": "India",
+    "version": 1,
+    "provenance": "Clausify internal demonstration policy. Negotiation guidance; no statutory classification or enforceability determination.",
+    "items": [
+      {
+        "category": "service_scope",
+        "title": "Equipment specifications and supply",
+        "selector": "supply|specifications",
+        "standard": "Supplier shall deliver equipment meeting the drawings, performance guarantees and safety specifications in the annex, together with commissioning manuals, training and the agreed spares.",
+        "safe": [
+          "annex",
+          "manuals|training"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "advance_payment",
+        "title": "Advance payments and security",
+        "selector": "advance|price and|payment security",
+        "standard": "Buyer shall make a proportionate advance against a bank guarantee or agreed escrow covering unearned advances. Refund rights and the security expiry shall align with the delivery milestones.",
+        "safe": [
+          "advance",
+          "guarantee|escrow"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "(?:[6-9][0-9]|100) (?:percent|%)",
+            "before.{0,50}(?:factory|delivery)|after installation",
+            "not required to provide.{0,80}(?:guarantee|bond|escrow)"
+          ],
+          "reason": "A large early payment and a substantial pre-installation balance are required without stated advance security."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "milestones",
+        "title": "Payment milestones and disputes",
+        "selector": "price|payment",
+        "standard": "Invoices shall follow documented delivery, installation, commissioning and acceptance milestones. Buyer may withhold a genuine disputed amount while paying undisputed items.",
+        "safe": [
+          "(?:written|documented) milestone",
+          "acceptance"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment.",
+        "additional": [
+          {
+            "selector": "payment disputes",
+            "safe": [
+              "good-faith invoice dispute",
+              "undisputed"
+            ],
+            "safe_reason": "The cited provision allows a good-faith invoice dispute and separately preserves timing for undisputed amounts."
+          }
+        ]
+      },
+      {
+        "category": "delay",
+        "title": "Delivery schedule and delay remedies",
+        "selector": "delivery programme|delivery schedule|delay",
+        "standard": "Supplier shall deliver on agreed dates, promptly report threatened delays and submit a recovery plan. Buyer may invoke negotiated delay remedies or terminate after a defined longstop.",
+        "safe": [
+          "recovery|notify",
+          "longstop|delay remedies|terminate"
+        ],
+        "flag": {
+          "severity": "MEDIUM",
+          "when": [
+            "may delay",
+            "without.{0,50}(?:notification|liability)|dates are indicative"
+          ],
+          "reason": "The supplier can delay shipment without notice or contractual responsibility, weakening the committed timeline and buyer remedies."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "risk_transfer",
+        "title": "Title and transfer of transit risk",
+        "selector": "transfer of risk|title|delivery",
+        "standard": "Title and risk shall transfer at agreed, separately defined milestones. Supplier shall carry transit risk for supplier-controlled transport until delivery and inspection at the named site.",
+        "safe": [
+          "risk",
+          "delivery and inspection|risk.{0,40}upon delivery"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "risk of.{0,45}loss|all risk",
+            "leave.{0,30}factory|before delivery",
+            "supplier selects the carrier|supplier arranges transport"
+          ],
+          "reason": "Transit risk passes to the buyer before delivery even though the supplier controls carrier selection."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "transit_insurance",
+        "title": "Transport responsibility and insurance",
+        "selector": "transfer of risk|transport|insurance",
+        "standard": "The party controlling carriage shall arrange safe transport and adequate transit cover, provide certificates, and coordinate claims handling through delivery.",
+        "safe": [
+          "transit cover|transit insurance"
+        ],
+        "flag": null,
+        "required": false,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "installation",
+        "title": "Installation and commissioning",
+        "selector": "installation|supply of equipment",
+        "standard": "Supplier shall install and commission the equipment using qualified personnel, follow site procedures and provide signed commissioning records and operator training.",
+        "safe": [
+          "install",
+          "commission|training"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "testing",
+        "title": "Factory and site acceptance tests",
+        "selector": "acceptance|test",
+        "standard": "The parties shall agree factory and site test procedures, objective pass criteria and written results. Buyer may witness testing and require correction and retesting before acceptance.",
+        "safe": [
+          "test",
+          "criteria",
+          "retest|correction"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "deemed_acceptance",
+        "title": "Written acceptance and rejection rights",
+        "selector": "acceptance|rejection",
+        "standard": "Acceptance requires successful completion of the agreed tests and written confirmation. Delivery, silence or preliminary use shall not waive defect claims or rejection of nonconforming equipment.",
+        "safe": [
+          "written acceptance|written confirmation",
+          "test"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "deemed.{0,35}accepted",
+            "regardless of whether|before.{0,40}(?:commission|testing)"
+          ],
+          "reason": "The equipment can be deemed accepted before installation, commissioning or testing, curtailing the buyer’s rejection rights."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "warranty",
+        "title": "Warranty duration, coverage and remedy",
+        "selector": "warranty",
+        "standard": "Supplier shall warrant design, workmanship and installed performance for an agreed period from successful acceptance. Supplier shall investigate defects promptly and repair, replace or refund where repair is impracticable.",
+        "safe": [
+          "from acceptance|after acceptance",
+          "repair|refund"
+        ],
+        "flag": {
+          "severity": "MEDIUM",
+          "when": [
+            "(?:[1-2]?[0-9]|thirty) (?:calendar |business )?days from dispatch",
+            "exclusive remedy|discretion"
+          ],
+          "reason": "A short warranty starts at dispatch and the stated remedy is narrow. Review commissioning coverage and the practical defect-reporting window."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "subcontractor_safety",
+        "title": "Site safety, qualifications and subcontracting",
+        "selector": "safety and subcontractors|qualified|site safety",
+        "standard": "Supplier shall use appropriately qualified and insured staff, obtain prior approval for safety-critical subcontracting, and remain responsible for each subcontractor’s acts and omissions.",
+        "safe": [
+          "qualified",
+          "remain responsible"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "may subcontract",
+            "safety.critical|lifting operations|electrical installation",
+            "not responsible|without informing"
+          ],
+          "reason": "Safety-critical work can be subcontracted without notice, and the supplier disclaims responsibility for subcontractor conduct."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "confidentiality",
+        "title": "Technical information and confidentiality",
+        "selector": "confidential",
+        "standard": "The parties shall protect nonpublic technical and commercial information, with public, independent-development and legally compelled disclosure exceptions and notice where lawful.",
+        "safe": [
+          "technical drawings|technical information",
+          "independent",
+          "required by applicable law|legally"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "ip_ownership",
+        "title": "Technical documentation and pre-existing IP",
+        "selector": "intellectual property|documents",
+        "standard": "Buyer shall own bespoke drawings and commissioning records upon payment. Supplier retains background know-how and grants a perpetual license needed to use, maintain and repair the equipment.",
+        "safe": [
+          "buyer owns",
+          "perpetual license"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "termination",
+        "title": "Termination, refunds and practical handover",
+        "selector": "termination",
+        "standard": "Buyer may terminate after uncured material breach or defined excessive delay. Supplier shall refund unearned amounts, document any lawful deductions and deliver paid-for work and records.",
+        "safe": [
+          "uncured",
+          "refund"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "governing_law",
+        "title": "Indian law and forum",
+        "selector": "governing law|dispute",
+        "standard": "Indian law governs this Agreement. Designated representatives shall seek negotiated resolution before proceedings in the agreed forum.",
+        "safe": [
+          "indian law|laws of india",
+          "courts|jurisdiction"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      }
+    ]
+  },
+  {
+    "key": "facility-maintenance",
+    "name": "Facility Maintenance & Services (India)",
+    "kind": "facility_maintenance",
+    "recognize": "\\bfacility maintenance\\b|\\bfacilities maintenance\\b",
+    "jurisdiction": "India",
+    "version": 1,
+    "provenance": "Clausify internal demonstration policy. Negotiation guidance; no statutory classification or enforceability determination.",
+    "items": [
+      {
+        "category": "service_scope",
+        "title": "Scope, exclusions and written change control",
+        "selector": "scope",
+        "standard": "Provider shall perform the scheduled services and identify excluded replacements and callouts. Material changes require written agreement on scope, timing and charges.",
+        "safe": [
+          "excluded",
+          "written agreement"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "maintenance_schedule",
+        "title": "Preventive maintenance schedule",
+        "selector": "scope|maintenance schedule",
+        "standard": "Provider shall follow the preventive-maintenance schedule, document inspections and corrective actions, and escalate recurring equipment failures to Client.",
+        "safe": [
+          "preventive.maintenance schedule|preventive maintenance schedule"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "payment_terms",
+        "title": "Invoice timing and disputes",
+        "selector": "fees|invoice",
+        "standard": "Client shall pay undisputed amounts on the agreed terms. Either party may raise a good-faith dispute, with timely review of supporting records and continued performance.",
+        "safe": [
+          "undisputed invoices",
+          "good.faith invoice disputes"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "price_changes",
+        "title": "Adjustments by notice and agreement",
+        "selector": "fees|price",
+        "standard": "Fee adjustments require advance written notice and both parties’ written agreement. Agreed rates remain in effect while negotiations continue.",
+        "safe": [
+          "fee adjustment",
+          "notice",
+          "written agreement"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "may increase fees|may change pricing",
+            "without.{0,65}(?:notice|consent)"
+          ],
+          "reason": "The provider can adjust fees unilaterally without the specified check on notice or consent."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "service_levels",
+        "title": "Emergency response and escalation",
+        "selector": "availability|response",
+        "standard": "Provider shall meet documented response times by incident priority, maintain an escalation contact and record exceptions and remedial actions.",
+        "safe": [
+          "critical breakdowns|critical (?:faults|incidents)",
+          "within",
+          "routine issues|high.priority"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "service_credits",
+        "title": "Service credits and recurring failures",
+        "selector": "availability|response|credits",
+        "standard": "Client may claim proportionate service credits for recurring response failures. Credits shall have a stated cap and shall not prevent escalation or termination for chronic default.",
+        "safe": [
+          "may claim",
+          "service credit",
+          "capped"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "safety_insurance",
+        "title": "Workplace safety and insurance",
+        "selector": "safety|insurance",
+        "standard": "Provider shall comply with site rules, use qualified personnel, maintain appropriate employer and public liability insurance, and provide evidence when requested.",
+        "safe": [
+          "qualified",
+          "public liability insurance",
+          "evidence of insurance"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "shall not maintain|not required to maintain",
+            "insurance"
+          ],
+          "reason": "The provider disclaims an insurance obligation. Confirm risk allocation and proof of cover before site work."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "data_protection",
+        "title": "Restricted use of operational records",
+        "selector": "data protection|data use",
+        "standard": "Provider shall use operational records solely for the services, control access and prohibit sale or advertising reuse without a separate written agreement.",
+        "safe": [
+          "only to deliver services|solely",
+          "access restrictions",
+          "not sell"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "may sell|authorized to sell|may use.{0,60}for advertising",
+            "(?:client|customer).{0,30}(?:data|records|information)"
+          ],
+          "reason": "The provision permits secondary use of operational data; confirm the purpose, access and limits."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "security_incident",
+        "title": "Incident notification and remediation",
+        "selector": "data protection|incident",
+        "standard": "Provider shall notify Client promptly after an incident affecting Client information, provide verified updates and support reasonable remediation. Record the agreed maximum notice period.",
+        "safe": [
+          "without undue delay",
+          "within (?:24|48|72) hours",
+          "remediation"
+        ],
+        "flag": {
+          "severity": "MEDIUM",
+          "when": [
+            "(?:wait|delay).{0,30}(?:[3-9][0-9]|[1-9][0-9]{2}) (?:calendar )?days",
+            "notif"
+          ],
+          "reason": "The text allows a lengthy notification delay. Confirm that contract incident response can operate within it."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "confidentiality",
+        "title": "Mutual confidentiality and exceptions",
+        "selector": "confidential",
+        "standard": "Both parties shall protect confidential information. Public, prior-known, independently developed and lawfully received material is excluded. Trade secrets remain protected while legally qualifying.",
+        "safe": [
+          "public knowledge|public information",
+          "independently developed",
+          "trade secrets"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "liability",
+        "title": "Mutual cap and proportionate indemnity",
+        "selector": "liability|indemnity",
+        "standard": "Each party’s aggregate cap shall be proportionate to fees, with clearly stated exclusions for serious misconduct and mandatory liabilities. Each party shall cover third-party claims caused by its own fault.",
+        "safe": [
+          "aggregate liability",
+          "capped",
+          "own negligence",
+          "fraud|willful misconduct"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "ip_ownership",
+        "title": "Site work product and tool licenses",
+        "selector": "work product|tools",
+        "standard": "Client shall own site-specific deliverables after payment. Provider retains background tools and grants a perpetual license to use them as embedded in the deliverables.",
+        "safe": [
+          "client owns",
+          "perpetual license"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "auto_renewal",
+        "title": "Affirmative renewal",
+        "selector": "term and renewal|renewal",
+        "standard": "Renewal requires written agreement by both parties before expiry. No automatic extension occurs without that agreement.",
+        "safe": [
+          "affirmative written agreement|written agreement by both",
+          "does not renew automatically|no automatic"
+        ],
+        "flag": {
+          "severity": "MEDIUM",
+          "when": [
+            "automatically renews?",
+            "without.{0,50}(?:notice|opt.out)"
+          ],
+          "reason": "Renewal occurs automatically without the stated notice or opt-out safeguard."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "termination",
+        "title": "Termination, handover and transition",
+        "selector": "termination|handover",
+        "standard": "Either party may terminate after an uncured material breach. On exit, Provider shall deliver maintenance logs and provide agreed transition assistance, with payment limited to properly completed work.",
+        "safe": [
+          "uncured",
+          "hand over|handover",
+          "transition assistance"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "governing_law",
+        "title": "Indian law, dispute escalation and lawful retention",
+        "selector": "dispute",
+        "standard": "Indian law applies. Parties shall escalate disputes before proceeding in the agreed forum. Each party may retain legally required copies under restricted access and continuing confidentiality.",
+        "safe": [
+          "indian law|laws of india",
+          "courts|jurisdiction"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment.",
+        "additional": [
+          {
+            "selector": "records",
+            "safe": [
+              "required by applicable law",
+              "securely controlled archival",
+              "restricted access"
+            ],
+            "safe_reason": "The retention clause limits archival retention to legal duties and preserves restricted access and confidentiality."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "technology-consulting",
+    "name": "Technology Consulting & IP Protection (India)",
+    "kind": "technology_consulting",
+    "recognize": "\\bconsulting\\b.{0,55}\\b(?:transition|agreement)\\b|\\bconsulting\\s+and\\s+transition\\b",
+    "jurisdiction": "India",
+    "version": 1,
+    "provenance": "Clausify internal demonstration policy. Negotiation guidance; no statutory classification or enforceability determination.",
+    "items": [
+      {
+        "category": "service_scope",
+        "title": "Consulting scope and deliverables",
+        "selector": "consulting engagement|scope",
+        "standard": "The statement of work shall define deliverables, dependencies, milestones, objective acceptance criteria and exclusions. Both parties shall approve changes in writing.",
+        "safe": [
+          "acceptance criteria",
+          "statement of work"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "milestones",
+        "title": "Milestone fees and signed changes",
+        "selector": "fees|milestones",
+        "standard": "Fees shall become due after acceptance of agreed milestones. Changes affecting fees or deliverables require a signed change request before work starts.",
+        "safe": [
+          "after.{0,35}acceptance",
+          "signed change request"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "project_governance",
+        "title": "Project governance and review",
+        "selector": "project governance",
+        "standard": "Each party shall appoint an accountable project lead, review issues regularly and document decisions. Client may reject material failures against the recorded acceptance criteria.",
+        "safe": [
+          "project manager",
+          "written acceptance criteria"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "data_protection",
+        "title": "Data access and security",
+        "selector": "security and handling|data access",
+        "standard": "Consultant shall restrict access to named personnel, log access, encrypt data at rest and in transit, and remove access upon role change or departure.",
+        "safe": [
+          "named project personnel",
+          "access logs",
+          "encrypt"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "security_incident",
+        "title": "Security incidents and reporting",
+        "selector": "security and handling|incident",
+        "standard": "Consultant shall notify Client promptly after becoming aware of an incident, provide status updates and assist response. Agree a context-appropriate maximum notification period.",
+        "safe": [
+          "without undue delay|within (?:24|48|72) hours"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": {
+          "when": [
+            "(?:confirmed security breach|security incident)",
+            "within (?:seven|7) (?:calendar |business )?days"
+          ],
+          "reason": "The text permits up to seven days to notify the client after a confirmed breach. Confirm whether that period meets the engagement’s response needs."
+        },
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "data_commercialization",
+        "title": "Limits on derivative data commercialization",
+        "selector": "use of client data|commercialization",
+        "standard": "Consultant shall use Client data and identifiable derivatives solely for the engagement. Separate written agreement is required for secondary use, with a defined purpose, retention period and safeguards.",
+        "safe": [
+          "solely for",
+          "separate written agreement"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "commercializ|sell|marketing",
+            "client data|client transaction",
+            "without.{0,80}(?:agreement|consent|notice)"
+          ],
+          "reason": "Consultant may retain and commercialize derivatives of client transaction records for other customers without separate agreement."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "subprocessors",
+        "title": "Subcontracting and cross-border processing",
+        "selector": "subcontract",
+        "standard": "Consultant shall obtain prior authorization for material subcontracting and international processing, document processing locations and require equivalent security and confidentiality terms.",
+        "safe": [
+          "prior authorization|prior client consent",
+          "equivalent"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "may subcontract",
+            "any country",
+            "without prior.{0,30}consent"
+          ],
+          "reason": "The consultant may subcontract and transfer data internationally without prior client consent or an equivalent-duty commitment."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "confidentiality",
+        "title": "Confidentiality and exceptions",
+        "selector": "confidential",
+        "standard": "The parties shall protect nonpublic pricing, operational and technical material. Public, lawfully received and independently developed information is excluded. Required disclosure is permitted with notice where lawful.",
+        "safe": [
+          "public",
+          "lawfully received",
+          "independently developed"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "ip_ownership",
+        "title": "Bespoke IP ownership and durable use",
+        "selector": "intellectual property|deliverables.*part",
+        "standard": "Client shall own paid-for bespoke deliverables, subject to identified background technology. Consultant shall deliver source and documentation and grant any necessary perpetual, irrevocable usage rights.",
+        "safe": [
+          "client owns|assigns to client",
+          "irrevocable|perpetual"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "commissions|development price|paid every invoice",
+            "sole property of consultant|ownership.{0,40}consultant",
+            "revocable"
+          ],
+          "reason": "Taken together, the clause describes commissioned deliverables and full payment while reserving ownership to the consultant and granting revocable access."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "background_license",
+        "title": "Pre-existing technology license",
+        "selector": "intellectual property|deliverables.*part|pre.existing",
+        "standard": "Consultant shall identify pre-existing technology retained by it and grant Client a perpetual, irrevocable, transferable-on-assignment license for all components needed to use and maintain delivered work.",
+        "safe": [
+          "pre.existing",
+          "perpetual",
+          "irrevocable"
+        ],
+        "flag": null,
+        "required": false,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "non_compete",
+        "title": "Restrictive covenants",
+        "selector": "restrictive covenant|non.compete",
+        "standard": "Protect confidential information and customer relationships through narrowly drawn obligations. Any proposed post-termination restriction requires a defined business purpose, proportionate scope and legal review.",
+        "safe": [
+          "confidentiality only|no non.compete"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "must not|shall not|may not",
+            "competes with|competing",
+            "(?:anywhere in the world|worldwide|globally)"
+          ],
+          "reason": "The agreement imposes a worldwide post-termination competitive restriction. Review its breadth and scope; enforceability was not assessed."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "audit_rights",
+        "title": "Audit and information rights",
+        "selector": "audit|information rights",
+        "standard": "Client may request reasonable evidence of controls, subprocessors, processing locations and incidents, subject to confidentiality and proportionate limits. Consultant shall explain any refusal and offer an alternative.",
+        "safe": [
+          "audit",
+          "alternative|explain"
+        ],
+        "flag": {
+          "severity": "MEDIUM",
+          "when": [
+            "may decline",
+            "subcontractors|security incidents|processing locations",
+            "without any explanation|without explanation"
+          ],
+          "reason": "The consultant may refuse material security or subprocessor information without explanation, limiting client oversight."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "liability",
+        "title": "Liability caps and indemnification",
+        "selector": "liability|indemn",
+        "standard": "Use a mutual proportionate cap and define any higher cap or exclusions for serious misconduct and data risks. Indemnities should cover clearly defined claims and preserve defense rights.",
+        "safe": [
+          "mutual|each party",
+          "cap",
+          "except|carve"
+        ],
+        "flag": {
+          "severity": "HIGH",
+          "when": [
+            "consultant.s total liability|consultant liability",
+            "misuse|confidentiality",
+            "client.s liability is unlimited|client liability is uncapped"
+          ],
+          "reason": "The consultant has a monetary cap even for specified serious breaches while client liability is unlimited, resulting in an asymmetric allocation."
+        },
+        "required": true,
+        "observation": null,
+        "guidance": "Escalate only on the listed source-grounded condition. Missing or unclear terms remain unscored."
+      },
+      {
+        "category": "acceptance",
+        "title": "Acceptance and defect correction",
+        "selector": "acceptance of deliverables|acceptance criteria",
+        "standard": "Client shall test deliverables against written criteria and give reasoned acceptance or rejection. Consultant shall correct verified defects and resubmit. Silence alone is insufficient for acceptance.",
+        "safe": [
+          "remedy verified nonconformities|correct.{0,40}defects",
+          "no deliverable is accepted solely by silence|silence alone"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "termination",
+        "title": "Transition and handover",
+        "selector": "exit|transition|termination",
+        "standard": "Upon exit, Consultant shall provide export, transition documents and time-bounded knowledge transfer. Extra effort is billable only at rates previously agreed in writing.",
+        "safe": [
+          "export",
+          "transition playbook",
+          "knowledge.transfer"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment."
+      },
+      {
+        "category": "governing_law",
+        "title": "Indian law, dispute escalation and survival",
+        "selector": "governing law",
+        "standard": "Indian law governs this Agreement. The parties shall escalate disputes to senior management before the agreed forum. Identified confidentiality, payment and ownership obligations survive only as expressly specified.",
+        "safe": [
+          "indian law|laws of india",
+          "courts|jurisdiction"
+        ],
+        "flag": null,
+        "required": true,
+        "observation": null,
+        "guidance": "Compare the extracted wording against the benchmark. Unclear or omitted protections require review before suggesting an amendment.",
+        "additional": [
+          {
+            "selector": "survival",
+            "safe": [
+              "accrued payment",
+              "confidentiality",
+              "to the extent specified"
+            ],
+            "safe_reason": "The survival provision identifies the categories carried forward and ties survival to the terms already stated."
+          }
+        ]
+      }
+    ]
+  }
+]

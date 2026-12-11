@@ -2,7 +2,7 @@
 Standardized Prompts and Schemas for Legal Risk Analysis and Redlining.
 """
 
-PROMPT_VERSION = "v1.0.0"
+PROMPT_VERSION = "v2.0.0"
 
 SYSTEM_PROMPT = (
     "You are a senior contract risk analyst. Use ONLY the provided CONTRACT EXCERPTS and "
@@ -30,7 +30,7 @@ RISK EVALUATION RUBRIC:
 INSTRUCTIONS:
 1. If the clause category is not addressed in any of the excerpts, respond with:
    {{"status": "NOT_FOUND"}}
-2. If found, identify the specific deviation, select an EXACT VERBATIM QUOTE (text_span) from the excerpts, and propose a safer replacement aligned with the safe template clause.
+2. If found, quote the complete operative wording for this category, verbatim. Explain only claims supported by this exact quote. A heading or an unrelated sentence is insufficient. Distinguish playbook policy from legal obligations. Use null for a replacement when no usable wording is supported.
 3. Your response MUST be valid JSON matching this schema:
 {{
   "status": "FOUND",

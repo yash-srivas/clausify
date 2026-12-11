@@ -139,23 +139,49 @@
             </div>
             <div class="col-md-4">
               <div class="clay-card-flat p-3 text-center">
-                <div class="small text-muted fw-bold mb-1">TOTAL FINDINGS</div>
+                <div class="small text-muted fw-bold mb-1">REVIEW RESULTS</div>
                 <div class="h3 fw-bold text-primary mb-0" id="modalTotalFindings">--</div>
               </div>
             </div>
           </div>
 
+          <!-- Associate Attribution & Digital Signature Card -->
+          <div id="associateAttributionCard" class="alert alert-light border d-flex justify-content-between align-items-center gap-3 small mb-3" hidden>
+            <div class="d-flex flex-column gap-1 flex-grow-1">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="fw-bold text-dark"><i class="bi bi-person-badge-fill text-primary me-1"></i>Signed by Associate: <span id="attrAssociateName">--</span> <span id="attrAssociateEmail" class="text-muted fw-normal"></span></span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-patch-check-fill me-1"></i>ECDSA P-256 + SHA-256 Verified</span>
+              </div>
+              <div class="text-muted" id="attrChangesSummary">--</div>
+              <div class="text-muted" style="font-size: 0.75rem;">Key Fingerprint: <code id="attrKeyFingerprint">--</code> &middot; Signed at: <span id="attrSignedAt">--</span></div>
+            </div>
+            <a id="attrQrLink" href="#" target="_blank" class="text-center text-decoration-none flex-shrink-0" title="Scan or click to open Verification Certificate">
+              <img id="attrQrImage" src="" alt="Verification QR" width="96" height="96" class="border rounded bg-white p-1 d-block mx-auto">
+              <span class="d-block text-muted mt-1" style="font-size: 0.68rem;">Scan to Verify</span>
+            </a>
+          </div>
+
           <!-- Findings Summary Accordion -->
           <h6 class="fw-bold hero-title mb-2">Findings & Suggested Rewrites</h6>
+          <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+            <p id="modalSigningStatus" class="small mb-0" role="status"></p>
+            <button type="button" id="verifySubmissionAgainBtn" class="btn btn-outline-secondary btn-sm flex-shrink-0" hidden>Verify again</button>
+          </div>
           <div class="accordion mb-4" id="modalFindingsAccordion" style="max-height: 260px; overflow-y: auto;">
             <div class="text-muted small p-2">Loading findings...</div>
           </div>
 
           <!-- Partner Decision Notes -->
           <div class="mb-2">
-            <label for="partnerNoteInput" class="form-label small fw-bold text-secondary">PARTNER FEEDBACK & INSTRUCTIONS (OPTIONAL FOR APPROVAL, MANDATORY FOR REJECT/CHANGES)</label>
-            <textarea class="form-control" id="partnerNoteInput" rows="3" placeholder="Add specific guidance or contract change requests..."></textarea>
+            <label for="partnerNoteInput" class="form-label small fw-bold text-secondary">Partner feedback and decision rationale</label>
+            <textarea class="form-control" id="partnerNoteInput" rows="3" maxlength="4000" placeholder="Add specific guidance or record your rationale"></textarea>
+            <div id="materialRiskPanel" class="alert alert-warning mt-3 mb-0" hidden>
+              <p id="materialRiskSummary" class="small mb-2"></p>
+              <label class="form-check-label"><input id="acknowledgeMaterialRisks" class="form-check-input me-1" type="checkbox">
+                I acknowledge these material findings and have recorded why I am approving this review.</label>
+            </div>
           </div>
+          <p id="partnerFinalReportStatus" class="small mt-3 mb-0" role="status"></p>
         </div>
         
         <div class="modal-footer d-flex flex-wrap justify-content-between align-items-center pt-2">
@@ -164,8 +190,9 @@
               <i class="bi bi-box-arrow-up-right me-1"></i>Open Workspace
             </a>
             <button type="button" id="partnerExportReportBtn" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-file-earmark-pdf me-1"></i>Download Report
+              <i class="bi bi-file-earmark-pdf me-1"></i>Download Final Report
             </button>
+            <button type="button" id="partnerEvidenceBundleBtn" class="btn btn-outline-secondary btn-sm" hidden>Evidence Bundle</button>
           </div>
           <div class="d-flex gap-2">
             <button type="button" id="approveBtn" class="btn btn-success fw-bold px-3">

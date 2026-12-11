@@ -6,6 +6,8 @@ from .config import settings
 @contextmanager
 def get_db():
     """Context manager for raw psycopg connection with pgvector registered."""
+    if not settings.database_url:
+        raise RuntimeError('Database connection is disabled for this test configuration')
     conn = psycopg.connect(settings.database_url, autocommit=True)
     try:
         register_vector(conn)

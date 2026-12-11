@@ -1,5 +1,5 @@
 import re
-from typing import List, Tuple
+from typing import BinaryIO, List, Tuple
 from PyPDF2 import PdfReader
 
 class NoExtractableTextException(Exception):
@@ -20,7 +20,7 @@ def normalize_text(text: str) -> str:
     text = re.sub(r'\n{3,}', '\n\n', text)
     return text.strip()
 
-def extract_text_by_pages(file_path: str, min_char_threshold: int = 200) -> List[Tuple[int, str]]:
+def extract_text_by_pages(file_path: str | BinaryIO, min_char_threshold: int = 200) -> List[Tuple[int, str]]:
     """
     Extracts text page-by-page (1-indexed) using PyPDF2.
     Returns: List of (page_number, page_text)

@@ -147,15 +147,15 @@ async function checkHealth() {
   );
 }
 
-async function ingestContract({ contractId, filePath }) {
-  return withDeduplication(`ingest_${contractId}`, () =>
+async function ingestContract({ contractId, analysisRevision }) {
+  return withDeduplication(`ingest_${contractId}_${analysisRevision}`, () =>
     withRetry(
       async () => {
         const res = await client.post(
           '/ingest',
           {
             contract_id: contractId,
-            file_path: filePath,
+            analysis_revision: analysisRevision,
           },
           { timeout: TIMEOUTS.INGEST }
         );
@@ -166,17 +166,14 @@ async function ingestContract({ contractId, filePath }) {
   );
 }
 
-async function analyzeContract({ contractId, templateId, clauseTypes = null }) {
-  return withDeduplication(`analyze_${contractId}`, () =>
+async function analyzeContract({ contractId, analysisRevision }) {
+  return withDeduplication(`analyze_${contractId}_${analysisRevision}`, () =>
     withRetry(
       async () => {
         const payload = {
           contract_id: contractId,
-          template_id: templateId,
+          analysis_revision: analysisRevision,
         };
-        if (clauseTypes) {
-          payload.clause_types = clauseTypes;
-        }
         const res = await client.post('/analyze', payload, { timeout: TIMEOUTS.ANALYZE });
         return res.data;
       },

@@ -7,7 +7,9 @@ async function getTemplates(req, res, next) {
     const orgId = req.user?.organization_id || null;
     const result = await db.query(
       `SELECT t.*, u.name AS creator_name,
-              COUNT(tc.id) AS clause_count
+              COUNT(tc.id) AS clause_count,
+              md5(COALESCE(jsonb_agg(jsonb_build_array(tc.clause_type,tc.title,tc.text,tc.is_required,tc.comparison)
+                ORDER BY tc.clause_type) FILTER (WHERE tc.id IS NOT NULL), '[]'::jsonb)::text) AS selection_fingerprint
        FROM templates t
        LEFT JOIN users u ON t.created_by = u.id
        LEFT JOIN template_clauses tc ON t.id = tc.template_id
@@ -45,7 +47,7 @@ async function getTemplateById(req, res, next) {
     }
 
     const clausesRes = await db.query(
-      `SELECT id, clause_type, title, text, is_required, version, created_at
+      `SELECT id, clause_type, title, text, is_required, version, created_at, comparison
        FROM template_clauses
        WHERE template_id = $1
        ORDER BY created_at ASC`,
@@ -64,8 +66,9 @@ async function getTemplateById(req, res, next) {
 // POST /api/templates (Create Template)
 async function createTemplate(req, res, next) {
   const { name, description, clauses = [] } = req.body;
-  const client = await db.getClient();
   const orgId = req.user?.organization_id || null;
+  if (!orgId) return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'An organization is required to create templates' } });
+  const client = await db.getClient();
 
   try {
     await client.query('BEGIN');
@@ -119,7 +122,7 @@ async function updateTemplate(req, res, next) {
     await client.query('BEGIN');
 
     // 1. Fetch current template & clauses for snapshotting
-    const currentTplRes = await client.query('SELECT * FROM templates WHERE id = $1', [id]);
+    const currentTplRes = await client.query('SELECT * FROM templates WHERE id = $1 FOR UPDATE', [id]);
     if (currentTplRes.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({
@@ -130,10 +133,10 @@ async function updateTemplate(req, res, next) {
     const currentTpl = currentTplRes.rows[0];
 
     // Protect other organization templates from modification
-    if (currentTpl.organization_id && req.user.organization_id && currentTpl.organization_id !== req.user.organization_id) {
+    if (!currentTpl.organization_id || currentTpl.organization_id !== req.user.organization_id) {
       await client.query('ROLLBACK');
       return res.status(403).json({
-        error: { code: 'FORBIDDEN', message: 'Templates belonging to another organization cannot be modified' },
+        error: { code: 'FORBIDDEN', message: 'Only templates owned by your organization can be modified' },
       });
     }
     const currentClausesRes = await client.query(
@@ -219,19 +222,15 @@ async function activateTemplate(req, res, next) {
     }
 
     const targetTpl = checkRes.rows[0];
-    if (orgId && targetTpl.organization_id && targetTpl.organization_id !== orgId) {
+    if (!orgId || targetTpl.organization_id !== orgId) {
       await client.query('ROLLBACK');
       return res.status(403).json({
-        error: { code: 'FORBIDDEN', message: 'Cannot activate another organization template' },
+        error: { code: 'FORBIDDEN', message: 'Only templates owned by your organization can be activated' },
       });
     }
 
     // Archive current active templates within this tenant scope
-    if (orgId) {
-      await client.query("UPDATE templates SET status = 'archived' WHERE status = 'active' AND organization_id = $1", [orgId]);
-    } else {
-      await client.query("UPDATE templates SET status = 'archived' WHERE status = 'active' AND organization_id IS NULL");
-    }
+    await client.query("UPDATE templates SET status = 'archived' WHERE status = 'active' AND organization_id = $1", [orgId]);
 
     // Set target template active
     const result = await client.query(
@@ -267,10 +266,11 @@ async function getTemplateVersions(req, res, next) {
     const result = await db.query(
       `SELECT tv.*, u.name AS changed_by_name, u.email AS changed_by_email
        FROM template_versions tv
+       JOIN templates t ON t.id = tv.template_id
        LEFT JOIN users u ON tv.changed_by = u.id
-       WHERE tv.template_id = $1
+       WHERE tv.template_id = $1 AND (t.organization_id = $2 OR t.organization_id IS NULL)
        ORDER BY tv.version DESC`,
-      [id]
+      [id, req.user.organization_id]
     );
 
     return res.status(200).json({

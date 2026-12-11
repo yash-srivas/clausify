@@ -9,17 +9,6 @@
   <link rel="stylesheet" href="/assets/vendor/pdf_viewer.min.css">
   <link rel="stylesheet" href="/assets/css/app.css?v=2.1">
   <link rel="stylesheet" href="/assets/css/themes.css?v=2.1">
-  <script>
-    (function() {
-      var t = new URLSearchParams(window.location.search).get('theme') || localStorage.getItem('app_theme') || 'claymorphism';
-      var m = new URLSearchParams(window.location.search).get('mode') || localStorage.getItem('app_mode') || 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.setAttribute('data-mode', m);
-      document.documentElement.setAttribute('data-bs-theme', m);
-      localStorage.setItem('app_theme', t);
-      localStorage.setItem('app_mode', m);
-    })();
-  </script>
   <style>
     .workspace-wrapper {
       height: calc(100vh - 108px);
@@ -46,6 +35,7 @@
     }
     .findings-pane-card {
       height: 100%;
+      min-height: 0;
       background: var(--bg-surface);
       border-radius: 12px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -53,6 +43,15 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+    #partnerFeedback {
+      scroll-margin-top: 7rem;
+    }
+    #partnerFeedbackNote {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 24vh;
+      overflow-y: auto;
     }
     .pdf-page-container {
       border-radius: 6px;
@@ -117,12 +116,14 @@
               <button id="fitWidthBtn" class="btn btn-sm btn-link text-secondary p-1 px-2 border-start" title="Reset Zoom">
                 <i class="bi bi-arrows-angle-expand"></i>
               </button>
-              <button id="exportReportBtn" class="btn btn-sm btn-outline-primary ms-2 px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1" title="Download Executive Risk Report">
+              <button id="exportReportBtn" class="btn btn-sm btn-outline-primary ms-2 px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1" disabled>
                 <i class="bi bi-file-earmark-pdf"></i>
-                <span class="d-none d-md-inline" style="font-size: 0.75rem;">Export Report</span>
+                <span class="d-none d-md-inline" style="font-size: 0.75rem;">Review report</span>
               </button>
+              <button type="button" id="exportEvidenceBundleBtn" class="btn btn-sm btn-outline-secondary" hidden>Evidence Bundle</button>
             </div>
           </div>
+          <p id="finalReportStatus" class="small px-3 mb-1" role="status"></p>
 
           <!-- Scrollable PDF Canvas Container -->
           <div class="pdf-scroll-area flex-grow-1" id="pdfScrollContainer">
@@ -133,6 +134,13 @@
 
       <!-- Right 42%: Findings & Risk Panel Pane -->
       <div class="col-12 col-lg-5 d-flex flex-column h-100">
+        <section id="partnerFeedback" class="alert alert-warning flex-shrink-0 mb-2" aria-labelledby="partnerFeedbackTitle" hidden>
+          <h2 id="partnerFeedbackTitle" class="h5 mb-1">Changes Requested by Partner</h2>
+          <p class="small mb-2"><strong id="partnerFeedbackAuthor"></strong> · <time id="partnerFeedbackTime"></time></p>
+          <p class="small mb-2">Changes are required. Read the feedback below before editing or signing again.</p>
+          <div id="partnerFeedbackNote" class="mb-2" tabindex="0" aria-label="Partner feedback"></div>
+          <a href="#findingsPanelContainer" class="alert-link small">Go to review findings</a>
+        </section>
         <div class="findings-pane-card" id="findingsPanelContainer">
           <!-- Rendered by findingsPanel.js -->
           <div class="d-flex justify-content-center align-items-center h-100 text-muted">
@@ -145,9 +153,9 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
   <script src="/assets/vendor/pdf.min.js"></script>
   <script type="module" src="/assets/js/themeSwitcher.js?v=2.1"></script>
-  <script type="module" src="/assets/js/pages/associateReview.js?v=2.1"></script>
+  <script type="module" src="/assets/js/pages/associateReview.js?v=partner-feedback"></script>
 </body>
 </html>

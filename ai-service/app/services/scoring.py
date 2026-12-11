@@ -61,6 +61,28 @@ RISK_POINTS = {
     "HIGH": 5,
 }
 
+def calculate_grounded_risk_score(findings):
+    """Screening score from supported categories only, using the strongest issue in each category."""
+    summary = grounded_score_details(findings)
+    score = min(100, int(summary['raw_points'])) if summary['contributions'] else None
+    return (score, calculate_risk_band(score)) if score is not None else (None, 'NOT_SCORED')
+
+
+def grounded_score_details(findings):
+    points = {"HIGH": 45, "MEDIUM": 6, "LOW": 2}
+    by_category = {}
+    for finding in findings:
+        if finding.get('analysis_evidence', {}).get('status') != 'CONFIRMED_FINDING':
+            continue
+        category = finding['clause_type']
+        severity = finding['risk_level']
+        if category not in by_category or points[severity] > points[by_category[category]]:
+            by_category[category] = severity
+    raw = sum(points[severity] for severity in by_category.values())
+    return dict(raw_points=str(raw), cap='100', capped=raw > 100, method='highest_supported_finding_per_category',
+                contributions=[dict(category=category, severity=severity, points=str(points[severity]))
+                               for category, severity in sorted(by_category.items())])
+
 def calculate_risk_band(score: int) -> str:
     """Bands: 0-33 LOW, 34-66 MEDIUM, 67-100 HIGH."""
     if score <= 33:

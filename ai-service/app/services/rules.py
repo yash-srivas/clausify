@@ -1,143 +1,112 @@
 import re
-from typing import List, Dict, Any, Optional
 
-def extract_sentence(text: str, match_start: int, match_end: int) -> str:
-    """Extracts the entire sentence enclosing the matched substring."""
-    start = text.rfind('.', 0, match_start)
-    if start == -1:
-        start = text.rfind('\n', 0, match_start)
-    start = 0 if start == -1 else start + 1
+# Each rule justifies only the risk language borne out by the same source passage.
+RULES = {
+    "liability": [
+        ("HIGH", r"(?:liability\s+shall\s+be\s+unlimited|no\s+aggregate\s+cap|not be subject to any aggregate cap|uncapped damages)",
+         "The excerpt expressly removes or omits an aggregate liability cap, exposing the liable party to potentially uncapped damages."),
+        ("HIGH", r"(?:not (?:be )?liable|disclaims? (?:all |any )?liability|excludes? (?:all |any )?liability|no liability)[^.!?]{0,280}(?:negligence|security failures?|data breach(?:es)?)",
+         "The excerpt excludes liability for specified conduct or security incidents. Review whether meaningful remedies remain."),
+    ],
+    "auto_renewal": [
+        ("HIGH", r"automatically renews?[^.!?]{0,145}(?:successive[^.!?]{0,60}(?:years?|(?:twenty[- ]four|24)[- ]months?)|(?:90|120|180|365)\s+days?\s+before)",
+         "The excerpt specifies extended automatic renewals or a lengthy notice window. Review the opt-out deadline and financial commitment."),
+        ("MEDIUM", r"(?:automatically renews?|renews? automatically)",
+         "The excerpt provides for automatic renewal. Confirm notice requirements and exit options."),
+    ],
+    "termination": [
+        ("HIGH", r"(?:terminat\w*|suspend\w*)[^.!?]{0,80}(?:at any time|immediately)\s+without (?:cause|prior notice)",
+         "The excerpt permits termination at any time without cause or prior notice as stated. Confirm reciprocal rights and transition protections."),
+        ("HIGH", r"customer may not terminate[^.!?]{0,100}convenience",
+         "The excerpt restricts Customer termination for convenience."),
+    ],
+    "payment_terms": [
+        ("HIGH", r"(?:interest|late fees?)[^.!?]{0,90}(?:[2-9]|\d{2,})(?:[.,]\d+)?%\s*(?:per month|compounded daily)",
+         "The excerpt sets a recurring late charge. Review its financial impact and applicable limits."),
+        ("MEDIUM", r"\bnet[\s-]*(?:10|ten)\b|(?:payment|payable|remit|pay|invoice)[^.!?]{0,105}within\s+(?:ten\s*(?:\(\s*10\s*\))?|10)\s*(?:calendar|business)?\s*days",
+         "The excerpt specifies a ten-day payment window. Compare it with the organization's payment policy and operational capacity."),
+    ],
+    "ip_ownership": [
+        ("HIGH", r"(?:vendor|supplier|provider|contractor)\s+(?:(?:shall|will)\s+)?(?:owns?|own|retains?|shall retain)[^.!?]{0,140}(?:deliverables|work product|customer data)|(?:deliverables|work product)[^.!?]{0,100}(?:property of|owned by)\s+(?:the\s+)?(?:vendor|supplier|provider|contractor)|assigns?[^.!?]{0,70}to vendor all right",
+         "The excerpt allocates ownership or title to the supplier. Confirm which deliverables are covered and what rights the Customer retains."),
+    ],
+    "data_protection": [
+        ("HIGH", r"does not warrant compliance[^.!?]{0,60}(?:gdpr|privacy|data protection)|without end-to-end encryption",
+         "The excerpt disclaims a privacy commitment or excludes a security safeguard. Confirm the specific obligation and any compensating protection."),
+        ("HIGH", r"(?:breach|security incident)[^.!?]{0,120}within (?:ninety\s*(?:\(\s*90\s*\))?|90)\s+(?:business\s+)?days",
+         "The excerpt allows a ninety-day period for a breach or security incident. Confirm the notice trigger and required response timeframe."),
+    ],
+    "confidentiality": [
+        ("HIGH", r"(?:sell|monetiz\w*|advertis\w*)[^.!?]{0,120}(?:customer (?:data|information)|confidential information)|(?:customer (?:data|information)|confidential information)[^.!?]{0,120}(?:sell|sold|monetiz\w*|advertis\w*)",
+         "The excerpt permits or describes commercial use of protected information. Verify permitted uses, transfer restrictions and consent."),
+    ],
+    "governing_law": [
+        ("HIGH", r"(?:vendor|supplier|provider)[^.!?]{0,75}(?:designate|select|choose|determine)[^.!?]{0,100}(?:jurisdiction|venue|forum|governing law)|(?:jurisdiction|venue|forum|governing law)[^.!?]{0,80}(?:designated|selected|chosen|determined)\s+by\s+(?:the\s+)?(?:vendor|supplier|provider)",
+         "The excerpt gives the supplier discretion over dispute forum or applicable law. Confirm when the choice is made and whether the Customer has a reciprocal right."),
+    ],
+    "confidentiality_scope": [
+        ("MEDIUM", r"confidential information\s+(?:means|includes?|shall include)[^.!?]{0,420}\bincluding\b[^.!?]{0,125}(?:already public|public[- ]domain|independently developed)",
+         "The definition expressly includes public or independently developed information. Review exclusions so ordinary use of that information is not restricted."),
+    ],
+    "disclosure_exceptions": [
+        ("MEDIUM", r"(?:shall not|will not|must not|may not|prohibited from)\s+disclos\w*[^.!?]{0,350}(?:under any circumstances|without exception|including[^.!?]{0,125}(?:regulators?|advisers?|employees?))",
+         "The excerpt restricts disclosure to expressly named recipients or applies an absolute restriction. Review need-to-know and legally required disclosure exceptions."),
+    ],
+    "non_compete": [
+        ("HIGH", r"(?:neither party may|shall not|must not|may not|agrees not to)[^.!?]{0,130}\b(?:compete|work on|develop|sell|advise)\b[^.!?]{0,160}(?:similar|compet\w*|business|products?)",
+         "The excerpt restricts competitive or similar business activity. Review scope, duration and business justification separately from confidentiality; enforceability was not assessed."),
+    ],
+    "destruction_retention": [
+        ("MEDIUM", r"(?:must|shall|will)\s+(?:permanently\s+)?(?:erase|destroy|delete|purge)[^.!?]{0,180}(?:every|all)[^.!?]{0,170}(?:backups?|archives?|records retained|retention required)",
+         "The excerpt requires destruction of copies that include backups, archives or retained records. Review the recorded deadline and carve-outs for operational and legal retention."),
+    ],
+    "confidentiality_duration": [
+        ("LOW", r"(?:all confidentiality|confidentiality(?: and (?:use|non[- ]use))? (?:obligations|restrictions|duties))[^.!?]{0,145}(?:indefinitely|in perpetuity|forever)",
+         "The excerpt applies an indefinite duration to confidentiality restrictions. Consider distinguishing ordinary information from material that qualifies as a trade secret."),
+    ],
+    "indemnity": [
+        ("HIGH", r"(?:customer|buyer|client)\s+shall[^.!?]{0,70}indemnif\w*[^.!?]{0,90}(?:all|any)\s+(?:third[- ]party\s+)?claims",
+         "The excerpt imposes a broad customer indemnity. Review the scope of claims, fault allocation and reciprocal protection."),
+    ],
+    "warranty": [
+        ("MEDIUM", r"(?:services?|software|products?)\s+[^.!?]{0,95}(?:as[- ]is|as[- ]available)",
+         "The excerpt supplies the services or product on an as-is or as-available basis. Confirm what performance assurances are provided elsewhere."),
+    ],
+}
 
-    end = text.find('.', match_end)
-    if end == -1:
-        end = text.find('\n', match_end)
-    end = len(text) if end == -1 else end + 1
+def passages(text):
+    """Yield intact extracted lines/sentences, retaining wrapped source whitespace."""
+    pattern = r"(?<=[.!?])\s+(?=[A-Z0-9])|\n[ \t]*\n+|\n(?=[ \t]*\d{1,2}\.[ \t]+[A-Z])"
+    for span in re.split(pattern, text):
+        span = span.strip()
+        if span:
+            yield span
 
-    sentence = text[start:end].strip()
-    return sentence if sentence else text[match_start:match_end]
+def evaluate_rules(clause_type, chunks):
+    return next(iter(iter_rule_findings(clause_type, chunks)), None)
 
-def evaluate_rules(
-    clause_type: str,
-    chunks: List[Dict[str, Any]]
-) -> Optional[Dict[str, Any]]:
-    """
-    Executes deterministic legal heuristics over retrieved chunks.
-    Extracts verbatim text spans and flags high-risk anomalies.
-    """
-    for chunk in chunks:
-        text = chunk.get("text", "")
-        page = chunk.get("page", 1)
 
-        # 1. Liability Heuristics
-        if clause_type == "liability":
-            match = re.search(
-                r'(liability\s+shall\s+be\s+unlimited|no\s+aggregate\s+cap|not\s+be\s+subject\s+to\s+any\s+aggregate\s+cap|uncapped\s+damages)',
-                text,
-                re.IGNORECASE
-            )
-            if match:
-                span = extract_sentence(text, match.start(), match.end())
-                return {
-                    "clause_type": "liability",
-                    "risk_level": "HIGH",
-                    "page": page,
-                    "text_span": span,
-                    "reason": "Rule check: Contract establishes unlimited vendor liability with no aggregate cap on damages, creating uninsurable catastrophic exposure.",
-                    "suggested_rewrite": "Except for confidentiality breaches or gross negligence, neither party's aggregate liability under this Agreement shall exceed the fees paid by Customer in the preceding twelve (12) months.",
-                    "source": "rule",
-                }
-
-        # 2. Auto-Renewal Heuristics
-        elif clause_type == "auto_renewal":
-            match = re.search(
-                r'(automatically\s+renew\s+for\s+successive\s+terms\s+of\s+\d+\s*(?:years?|yrs?)|automatically\s+renew(?:\s+unless\s+vendor\s+terminates)?)',
-                text,
-                re.IGNORECASE
-            )
-            if match:
-                span = extract_sentence(text, match.start(), match.end())
-                return {
-                    "clause_type": "auto_renewal",
-                    "risk_level": "HIGH",
-                    "page": page,
-                    "text_span": span,
-                    "reason": "Rule check: Mandatory multi-year automatic renewal detected with asymmetrical termination windows.",
-                    "suggested_rewrite": "This Agreement shall renew only upon mutual written agreement, or for successive one-year terms upon at least sixty (60) days prior written notice of renewal.",
-                    "source": "rule",
-                }
-
-        # 3. Termination Heuristics
-        elif clause_type == "termination":
-            match = re.search(
-                r'(terminate\s+(?:this\s+agreement\s+)?at\s+any\s+time\s+without\s+(?:cause|prior\s+notice)|customer\s+may\s+not\s+terminate.*convenience)',
-                text,
-                re.IGNORECASE
-            )
-            if match:
-                span = extract_sentence(text, match.start(), match.end())
-                return {
-                    "clause_type": "termination",
-                    "risk_level": "HIGH",
-                    "page": page,
-                    "text_span": span,
-                    "reason": "Rule check: Asymmetrical termination rights detected: vendor permits immediate termination without cause while prohibiting customer convenience termination.",
-                    "suggested_rewrite": "Either party may terminate this Agreement without cause upon giving at least thirty (30) days prior written notice to the other party.",
-                    "source": "rule",
-                }
-
-        # 4. Payment Terms Heuristics
-        elif clause_type == "payment_terms":
-            interest_match = re.search(r'([2-9]|\d{2,})\.?\d*%\s*(?:per\s*month|compounded\s*daily)', text, re.IGNORECASE)
-            days_match = re.search(r'within\s+(?:ten|\b10\b)\s*(?:calendar|business)?\s*days', text, re.IGNORECASE)
-            if interest_match or days_match:
-                span = extract_sentence(text, (interest_match or days_match).start(), (interest_match or days_match).end())
-                return {
-                    "clause_type": "payment_terms",
-                    "risk_level": "HIGH",
-                    "page": page,
-                    "text_span": span,
-                    "reason": "Rule check: Accelerated payment timeline (Net 10) combined with predatory late interest exceeding 2.0% per month.",
-                    "suggested_rewrite": "Customer shall pay undisputed invoices within thirty (30) days of receipt. Late payments shall accrue interest at the lesser of 1.0% per month or the maximum legal rate.",
-                    "source": "rule",
-                }
-
-        # 5. IP Ownership Heuristics
-        elif clause_type == "ip_ownership":
-            match = re.search(
-                r'(assigns\s+and\s+transfers\s+to\s+vendor\s+all\s+right|perpetual\s+worldwide\s+rights\s+to\s+commercialize.*proprietary)',
-                text,
-                re.IGNORECASE
-            )
-            if match:
-                span = extract_sentence(text, match.start(), match.end())
-                return {
-                    "clause_type": "ip_ownership",
-                    "risk_level": "HIGH",
-                    "page": page,
-                    "text_span": span,
-                    "reason": "Rule check: Predatory intellectual property clause assigning customer data and derivative workflows to vendor.",
-                    "suggested_rewrite": "Customer retains all right, title, and interest in and to Customer Data and custom deliverables. Vendor is granted only a limited license strictly to provide the Services.",
-                    "source": "rule",
-                }
-
-        # 6. Data Protection Heuristics
-        elif clause_type == "data_protection":
-            match = re.search(
-                r'(does\s+not\s+warrant\s+compliance\s+with\s+gdpr|without\s+end-to-end\s+encryption|within\s+ninety\s+\(90\)\s+business\s+days)',
-                text,
-                re.IGNORECASE
-            )
-            if match:
-                span = extract_sentence(text, match.start(), match.end())
-                return {
-                    "clause_type": "data_protection",
-                    "risk_level": "HIGH",
-                    "page": page,
-                    "text_span": span,
-                    "reason": "Rule check: Express disclaimer of privacy regulations (GDPR/CCPA) and excessive 90-day breach notification delay.",
-                    "suggested_rewrite": "Vendor shall maintain administrative and technical safeguards compliant with applicable data protection laws and notify Customer in writing within twenty-four (24) hours of any security breach.",
-                    "source": "rule",
-                }
-
-    return None
-
+def iter_rule_findings(clause_type, chunks):
+    candidates = [(chunk, span, re.sub(r"\s+", " ", span)) for chunk in chunks
+                  for span in passages(chunk.get("text", ""))]
+    seen = set()
+    for severity, pattern, reason in RULES.get(clause_type, ()):
+        for chunk, span, compact in candidates:
+            identity = (chunk['page'], chunk.get('clause_number'))
+            if identity in seen:
+                continue
+            match = re.search(pattern, compact, re.IGNORECASE)
+            if not match:
+                continue
+            # Avoid turning a prohibition into a grant or a disclaimer.
+            if clause_type in {"confidentiality", "governing_law"} and re.search(
+                r"\b(?:shall not|must not|may not|prohibited from|does not permit)\b", compact, re.I
+            ):
+                continue
+            if clause_type in {"disclosure_exceptions", "destruction_retention", "confidentiality_duration"} and re.search(
+                r"\b(?:unless|except|excluding|other than|subject to)\b", compact, re.I
+            ):
+                continue
+            seen.add(identity)
+            yield {"clause_type": clause_type, "risk_level": severity, "page": chunk["page"],
+                   "text_span": span, "reason": reason, "source": "rule"}

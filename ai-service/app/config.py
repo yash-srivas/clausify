@@ -21,5 +21,6 @@ class Settings:
         self.analyze_batch_delay_ms: int = int(os.getenv("ANALYZE_BATCH_DELAY_MS", "100"))
         self.top_k: int = int(os.getenv("TOP_K", "4"))
         self.upload_dir: str = os.getenv("UPLOAD_DIR", "../backend/uploads")
+        self.file_encryption_key: str = os.getenv("FILE_ENCRYPTION_KEY", "")
 
 settings = Settings()

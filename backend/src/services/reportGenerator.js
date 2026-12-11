@@ -4,18 +4,22 @@ const db = require('../config/db');
 /**
  * Fetches all consolidated data required for an Executive Risk Report
  */
-async function getContractReportData(contractId) {
+async function getContractReportData(contractId, { id: userId, organization_id: organizationId, role }) {
   // 1. Contract metadata
   const contractRes = await db.query(
     `SELECT c.id, c.title, c.original_filename, c.page_count, c.status,
             c.failure_reason, c.overall_risk_score, c.created_at, c.updated_at, c.analyzed_at,
             u.id AS uploader_id, u.name AS uploader_name, u.email AS uploader_email,
-            t.id AS template_id, t.name AS template_name, t.version AS template_version
+            t.id AS template_id, t.name AS template_name, t.version AS template_version,
+            (SELECT s.partner_id FROM public.submission_signatures s
+             JOIN public.evidence_snapshots es ON es.id = s.snapshot_id
+             WHERE s.contract_id = c.id ORDER BY es.pending_review_revision DESC LIMIT 1) AS assigned_partner_id
      FROM contracts c
      LEFT JOIN users u ON c.uploaded_by = u.id
-     LEFT JOIN templates t ON c.template_id = t.id
-     WHERE c.id = $1`,
-    [contractId]
+     LEFT JOIN templates t ON c.template_id = t.id AND (t.organization_id = c.organization_id OR t.organization_id IS NULL)
+     WHERE c.id = $1
+       AND (c.organization_id = $2 OR (c.organization_id IS NULL AND c.uploaded_by = $3))`,
+    [contractId, organizationId, userId]
   );
 
   if (contractRes.rows.length === 0) {
@@ -26,14 +30,30 @@ async function getContractReportData(contractId) {
   }
 
   const contract = contractRes.rows[0];
+  if (role === 'associate' && contract.uploader_id !== userId) {
+    const err = new Error('You do not have permission to access this contract');
+    err.status = 403;
+    err.code = 'FORBIDDEN';
+    throw err;
+  }
+  if (role === 'partner' && contract.assigned_partner_id && contract.assigned_partner_id !== userId) {
+    const err = new Error('Only the assigned Partner can access this contract');
+    err.status = 403;
+    err.code = 'FORBIDDEN';
+    throw err;
+  }
 
   // 2. Findings
   const findingsRes = await db.query(
     `SELECT f.id, f.clause_type, f.risk_level, f.page, f.text_span,
-            f.reason, f.suggested_rewrite, f.source, f.verified, f.status, f.created_at,
+            f.reason, f.suggested_rewrite, f.source, f.verified, f.status, f.created_at, f.analysis_evidence,
             tc.title AS template_clause_title
      FROM findings f
-     LEFT JOIN template_clauses tc ON f.template_clause_id = tc.id
+     LEFT JOIN contracts c ON c.id = f.contract_id
+     LEFT JOIN template_clauses tc ON f.template_clause_id = tc.id AND EXISTS (
+       SELECT 1 FROM templates t WHERE t.id = tc.template_id
+         AND (t.organization_id = c.organization_id OR t.organization_id IS NULL)
+     )
      WHERE f.contract_id = $1
      ORDER BY f.page ASC, f.created_at ASC`,
     [contractId]
@@ -138,8 +158,8 @@ function buildPdfReport(reportData, outputStream) {
   doc.text(`Pages Analyzed: ${contract.page_count || 1} pages  |  Status: ${(contract.status || '').toUpperCase()}`, 65, metaTop + 78);
 
   // Overall Score Badge on the right
-  const score = contract.overall_risk_score !== null ? contract.overall_risk_score : 0;
-  let band = 'LOW RISK';
+  const score = contract.overall_risk_score;
+  let band = score == null ? 'NOT SCORED' : 'LOW RISK';
   let bandCol = '#16A34A';
   if (score >= 67) {
     band = 'HIGH RISK';
@@ -150,7 +170,7 @@ function buildPdfReport(reportData, outputStream) {
   }
 
   doc.roundedRect(420, metaTop + 14, 110, 68, 6).fill(bandCol);
-  doc.fillColor('#FFFFFF').fontSize(22).font('Helvetica-Bold').text(`${score}/100`, 420, metaTop + 24, { width: 110, align: 'center' });
+  doc.fillColor('#FFFFFF').fontSize(22).font('Helvetica-Bold').text(score == null ? '--' : `${score}/100`, 420, metaTop + 24, { width: 110, align: 'center' });
   doc.fontSize(9).font('Helvetica-Bold').text(band, 420, metaTop + 52, { width: 110, align: 'center' });
 
   // Partner Decision Block (if present)
@@ -172,12 +192,14 @@ function buildPdfReport(reportData, outputStream) {
   doc.fillColor(PRIMARY).fontSize(12).font('Helvetica-Bold').text('EXECUTIVE RISK FINDINGS SUMMARY', 50, currentY);
   currentY += 18;
 
+  const satisfactory = findings.filter(f => f.analysis_evidence?.status === 'SATISFACTORY_REVIEW').length;
   const highCount = findings.filter((f) => f.risk_level === 'HIGH').length;
   const medCount = findings.filter((f) => f.risk_level === 'MEDIUM').length;
   const lowCount = findings.filter((f) => f.risk_level === 'LOW').length;
 
   doc.fillColor(MUTED).fontSize(9).font('Helvetica').text(
-    `Total Issues Detected: ${findings.length}  (High Risk: ${highCount} | Medium Risk: ${medCount} | Low Risk: ${lowCount})`,
+    `Scored findings: ${highCount + medCount + lowCount} (HIGH ${highCount} | MEDIUM ${medCount} | LOW ${lowCount})` +
+      `  |  Satisfactory: ${satisfactory}  |  Other unscored: ${findings.filter(f => f.analysis_evidence && f.risk_level == null).length - satisfactory}`,
     50,
     currentY
   );
@@ -202,23 +224,26 @@ function buildPdfReport(reportData, outputStream) {
       : 'General Clause';
 
     doc.fillColor(DARK).fontSize(10).font('Helvetica-Bold').text(`${idx + 1}. ${clauseTitle}`, 65, currentY + 7);
-    doc.fillColor(findingCol).fontSize(8).font('Helvetica-Bold').text(`${f.risk_level} RISK`, 370, currentY + 8);
-    doc.fillColor(MUTED).fontSize(8).font('Helvetica').text(`Page ${f.page}  |  ${(f.status || 'open').toUpperCase()}`, 435, currentY + 8);
+    const reviewed = f.analysis_evidence?.status === 'SATISFACTORY_REVIEW';
+    doc.fillColor(findingCol).fontSize(8).font('Helvetica-Bold').text(f.risk_level ? `${f.risk_level} RISK` : reviewed ? 'CHECKED' : 'UNSCORED', 370, currentY + 8);
+    doc.fillColor(MUTED).fontSize(8).font('Helvetica').text(f.page == null ? 'No source page' : `Page ${f.page}${reviewed ? '' : '  |  ' + (f.status || 'open').toUpperCase()}`, 435, currentY + 8);
 
     currentY += 30;
 
-    // Verbatim Quote Block
-    doc.roundedRect(65, currentY, 480, doc.heightOfString(`"${f.text_span}"`, { width: 460, font: 'Helvetica-Oblique', size: 8.5 }) + 16, 4)
+    if (f.text_span) {
+      doc.roundedRect(65, currentY, 480, doc.heightOfString(`"${f.text_span}"`, { width: 460, font: 'Helvetica-Oblique', size: 8.5 }) + 16, 4)
        .fill('#F1F5F9');
 
-    doc.fillColor(MUTED).fontSize(7.5).font('Helvetica-Bold').text('ORIGINAL CONTRACT EXCERPT:', 75, currentY + 6);
-    doc.fillColor(DARK).fontSize(8.5).font('Helvetica-Oblique').text(`"${f.text_span || 'Not extractable'}"`, 75, currentY + 16, { width: 460 });
+      const anchor = f.analysis_evidence?.clause_number;
+      doc.fillColor(MUTED).fontSize(7.5).font('Helvetica-Bold').text(anchor ? `SOURCE EXCERPT - CLAUSE ${anchor}` : 'ORIGINAL CONTRACT EXCERPT', 75, currentY + 6);
+      doc.fillColor(DARK).fontSize(8.5).font('Helvetica-Oblique').text(`"${f.text_span}"`, 75, currentY + 16, { width: 460 });
 
-    currentY += doc.heightOfString(`"${f.text_span}"`, { width: 460, font: 'Helvetica-Oblique', size: 8.5 }) + 24;
+      currentY += doc.heightOfString(`"${f.text_span}"`, { width: 460, font: 'Helvetica-Oblique', size: 8.5 }) + 24;
+    }
 
     // Risk Rationale
-    doc.fillColor(DARK).fontSize(8.5).font('Helvetica-Bold').text('Why This is Risky: ', 65, currentY, { continued: true });
-    doc.font('Helvetica').text(f.reason || 'Deviates from corporate safe benchmark standard.');
+    doc.fillColor(DARK).fontSize(8.5).font('Helvetica-Bold').text(reviewed ? 'Safeguard identified: ' : 'Review observation: ', 65, currentY, { continued: true });
+    doc.font('Helvetica').text(f.reason || 'No explanation recorded.');
     currentY += doc.heightOfString(f.reason || '', { width: 480, font: 'Helvetica', size: 8.5 }) + 8;
 
     // Suggested Safer Rewrite

@@ -12,6 +12,23 @@ let pdfViewer = null;
 let findingsPanel = null;
 let currentScale = 1.15;
 
+function showPartnerFeedback(user, contract, approvals = []) {
+  const panel = document.getElementById('partnerFeedback');
+  const decision = approvals[0];
+  if (user.role !== 'associate' || !['in_review', 'analyzed'].includes(contract.status) ||
+      decision?.decision !== 'changes_requested' || decision.contract_id !== contract.id) {
+    panel.hidden = true;
+    return;
+  }
+  document.getElementById('partnerFeedbackAuthor').textContent = decision.decided_by_name || 'Partner';
+  const time = document.getElementById('partnerFeedbackTime');
+  time.dateTime = decision.decided_at;
+  time.textContent = new Date(decision.decided_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  document.getElementById('partnerFeedbackNote').textContent = decision.note || 'No written feedback was recorded.';
+  panel.hidden = false;
+  if (window.location.hash === '#partnerFeedback') panel.scrollIntoView({ block: 'start' });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const user = requireAuth(['associate', 'partner', 'admin']);
   if (!user) return;
@@ -31,6 +48,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Initialize Components
   findingsPanel = new FindingsPanel('findingsPanelContainer', {
+    canSubmit: user.role === 'associate',
+    onSubmitted: () => { document.getElementById('partnerFeedback').hidden = true; },
     onSelectFinding: (findingId, page) => {
       if (pdfViewer) {
         pdfViewer.scrollToFinding(findingId, page);
@@ -62,20 +81,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       api.get(`/contracts/${contractId}`),
       api.get(`/contracts/${contractId}/findings`),
     ]);
-    const contract = contractRes.contract || contractRes;
-    const findings = Array.isArray(findingsRes) ? findingsRes : (findingsRes.findings || []);
+    const contract = { ...contractRes.contract, ...findingsRes.contract };
+    const findings = findingsRes.findings || [];
     console.log('[Review] 2. Findings received:', findings.length);
 
     // Update Header Toolbar
     document.getElementById('docTitle').textContent = contract.title || contract.original_filename;
     document.getElementById('pageCountBadge').textContent = `${contract.page_count || 1} pages`;
 
-    // 2. Set findings data in panel
+    // Display the saved decision before enabling edits or signing controls.
+    showPartnerFeedback(user, contract, contractRes.approvals);
     findingsPanel.setData(contract, findings);
+    showReportStatus(contractId, contract);
 
     // 3. Fetch PDF bytes and load into viewer
     console.log('[Review] 3. Fetching PDF blob...');
-    const pdfBlob = await api.getBlob(`/contracts/${contractId}/file`);
+    const pdfEndpoint = contract.submission_snapshot?.id
+      ? `/contracts/${contractId}/evidence/${contract.submission_snapshot.id}/pdf`
+      : `/contracts/${contractId}/file`;
+    const pdfBlob = await api.getBlob(pdfEndpoint);
     console.log('[Review] 4. Got PDF blob, size:', pdfBlob.size);
     const arrayBuffer = await pdfBlob.arrayBuffer();
     console.log('[Review] 5. ArrayBuffer size:', arrayBuffer.byteLength);
@@ -93,10 +117,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       container.innerHTML = `
         <div class="alert alert-danger m-3">
           <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>Workspace Error</h5>
-          <p>${err.message}</p>
+          <p data-workspace-error></p>
           <a href="/associate/dashboard.html" class="btn btn-outline-danger btn-sm">Return to Dashboard</a>
         </div>
       `;
+      container.querySelector('[data-workspace-error]').textContent = err.message;
     }
   }
 });
@@ -134,9 +159,46 @@ function setupZoomControls() {
   });
 }
 
+function reportLabel(contract) {
+  if (contract?.submission_snapshot?.final_report) return 'Download Final Report';
+  return ['approved', 'rejected'].includes(contract?.status) ? 'Final Report Unavailable' : 'Download Review Preview';
+}
+
+function showReportStatus(contractId, contract) {
+  const button = document.getElementById('exportReportBtn');
+  const status = document.getElementById('finalReportStatus');
+  const label = reportLabel(contract);
+  button.textContent = label;
+  button.title = label;
+  button.disabled = label === 'Final Report Unavailable';
+  if (label !== 'Download Final Report') return;
+  document.getElementById('exportEvidenceBundleBtn').hidden = false;
+  const snapshot = contract.submission_snapshot.id;
+  status.textContent = 'Final Report Available · Checking verification';
+  api.get(`/contracts/${contractId}/evidence/${snapshot}/verify`).then(({ state, final_report: report }) => {
+    if (!report) return;
+    status.textContent = `Final Report Available · v${report.version} · ${report.issued_at} · ${state === 'VERIFIED_THROUGH_CHECKPOINT' ? 'Verified through checkpoint' : 'Awaiting checkpoint'}${report.historical ? ' · Historical artifact' : ''}`;
+  }).catch(() => { status.textContent = 'Final Report Available · Verification unavailable'; });
+}
+
 function setupReportExport(contractId) {
   const exportBtn = document.getElementById('exportReportBtn');
   if (!exportBtn) return;
+
+  const bundleBtn = document.getElementById('exportEvidenceBundleBtn');
+  bundleBtn.addEventListener('click', async () => {
+    const snapshot = findingsPanel?.contract?.submission_snapshot;
+    if (!snapshot?.final_report) return;
+    bundleBtn.disabled = true;
+    try {
+      const bundle = await api.getBlob(`/contracts/${contractId}/evidence/${snapshot.id}/export`);
+      saveArtifact(bundle, `Clausify-Evidence-${snapshot.id}.tar`);
+    } catch (error) {
+      showToast('Evidence bundle download failed: ' + error.message, 'danger');
+    } finally {
+      bundleBtn.disabled = false;
+    }
+  });
 
   exportBtn.addEventListener('click', async () => {
     exportBtn.disabled = true;
@@ -144,30 +206,38 @@ function setupReportExport(contractId) {
 
     try {
       const token = getToken() || localStorage.getItem('token');
-      const res = await fetch(`/api/contracts/${contractId}/report/pdf`, {
+      const contract = findingsPanel?.contract;
+      const snapshot = contract?.submission_snapshot?.final_report && contract.submission_snapshot.id;
+      if (!snapshot && ['approved', 'rejected'].includes(contract?.status)) throw new Error('No finalized artifact was issued for this review.');
+      const endpoint = snapshot ? `/api/contracts/${contractId}/evidence/${snapshot}/report` : `/api/contracts/${contractId}/report/pdf`;
+      const res = await fetch(endpoint, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
       if (!res.ok) {
-        throw new Error(`Export failed with HTTP ${res.status}`);
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error?.message || data?.message || `Export failed with HTTP ${res.status}`);
       }
 
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Clausify-Executive-Report-${contractId.slice(0, 8)}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      saveArtifact(await res.blob(), snapshot ? `Clausify-Final-Review-${snapshot}.pdf` : `Clausify-Executive-Report-${contractId.slice(0, 8)}.pdf`);
 
-      showToast('Executive Risk Report PDF downloaded successfully!', 'success');
+      showToast(snapshot ? 'Verified final report downloaded.' : 'Executive risk report downloaded.', 'success');
     } catch (err) {
       showToast('Failed to export executive report: ' + err.message, 'danger');
     } finally {
       exportBtn.disabled = false;
-      exportBtn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> <span class="d-none d-md-inline" style="font-size: 0.75rem;">Export Report</span>';
+      exportBtn.textContent = reportLabel(findingsPanel?.contract);
     }
   });
+}
+
+function saveArtifact(blob, filename) {
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
 }

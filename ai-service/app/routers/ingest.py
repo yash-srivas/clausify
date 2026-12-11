@@ -1,9 +1,8 @@
-import os
-from pathlib import Path
 from fastapi import APIRouter, HTTPException, Header, status
 from ..schemas import IngestRequest, IngestResponse
 from ..config import settings
-from ..db import get_db
+from ..services.analysis_workflow import analysis_conflict, analysis_write_transaction, ingestion_fingerprint, template_version
+from ..services.verified_upload import verified_upload
 from ..services.pdf_parser import extract_text_by_pages, NoExtractableTextException
 from ..services.chunker import Chunker
 from ..services.embeddings import get_embedder
@@ -23,34 +22,18 @@ async def ingest_contract(
     x_internal_key: str = Header(None)
 ):
     verify_internal_key(x_internal_key)
-
-    # Resolve PDF file path
-    raw_path = Path(req.file_path)
-    if raw_path.is_absolute() and raw_path.exists():
-        resolved_path = raw_path
-    else:
-        candidates = [
-            raw_path,
-            Path(settings.upload_dir) / raw_path.name,
-            Path(settings.upload_dir) / req.file_path,
-            Path(__file__).resolve().parent.parent.parent.parent / "backend" / "uploads" / raw_path.name,
-            Path(__file__).resolve().parent.parent.parent.parent / req.file_path,
-        ]
-        resolved_path = None
-        for cand in candidates:
-            if cand.exists():
-                resolved_path = cand
-                break
-
-    if not resolved_path or not resolved_path.exists():
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": {"code": "FILE_NOT_FOUND", "message": f"Contract PDF file not found at {req.file_path}"}}
-        )
+    with analysis_write_transaction(req.contract_id, req.analysis_revision) as (cur, inputs):
+        fingerprint = ingestion_fingerprint(req.analysis_revision, inputs, template_version(cur, inputs, lock=True))
+        if inputs.ingested_fingerprint is not None:
+            require_matching_ingestion(inputs.ingested_fingerprint, fingerprint)
+            return existing_ingestion(cur, req.contract_id, inputs.page_count)
 
     # 1. Parse PDF page by page
     try:
-        pages = extract_text_by_pages(str(resolved_path), min_char_threshold=200)
+        with verified_upload(inputs.file_path, inputs.file_hash) as pdf:
+            pages = extract_text_by_pages(pdf, min_char_threshold=200)
+    except HTTPException:
+        raise
     except NoExtractableTextException as e:
         raise HTTPException(
             status_code=getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422),
@@ -72,38 +55,49 @@ async def ingest_contract(
     embeddings = embedder.embed_batch(chunk_texts)
 
     # 4. Insert into database idempotently (delete old chunks first)
-    with get_db() as conn:
-        with conn.cursor() as cur:
-            # Delete existing chunks for this contract
-            cur.execute("DELETE FROM contract_chunks WHERE contract_id = %s", (req.contract_id,))
+    with analysis_write_transaction(req.contract_id, req.analysis_revision) as (cur, current):
+        current_fingerprint = ingestion_fingerprint(req.analysis_revision, current, template_version(cur, current, lock=True))
+        require_matching_ingestion(current_fingerprint, fingerprint)
+        if current.ingested_fingerprint is not None:
+            require_matching_ingestion(current.ingested_fingerprint, fingerprint)
+            return existing_ingestion(cur, req.contract_id, current.page_count)
+        cur.execute("DELETE FROM contract_chunks WHERE contract_id = %s", (req.contract_id,))
 
-            # Batch insert new chunks
-            for chunk_data, emb in zip(chunks, embeddings):
-                cur.execute(
-                    """
-                    INSERT INTO contract_chunks (
-                        contract_id, chunk_index, page, char_start, char_end, text, embedding
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s::vector)
-                    """,
-                    (
-                        chunk_data["contract_id"],
-                        chunk_data["chunk_index"],
-                        chunk_data["page"],
-                        chunk_data["char_start"],
-                        chunk_data["char_end"],
-                        chunk_data["text"],
-                        emb
-                    )
-                )
-
-            # Update page count in contracts table if contract exists
+        for chunk_data, emb in zip(chunks, embeddings):
             cur.execute(
-                "UPDATE contracts SET page_count = %s WHERE id = %s",
-                (len(pages), req.contract_id)
+                """
+                INSERT INTO contract_chunks (
+                    contract_id, chunk_index, page, char_start, char_end, text, embedding
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s::vector)
+                """,
+                (
+                    chunk_data["contract_id"],
+                    chunk_data["chunk_index"],
+                    chunk_data["page"],
+                    chunk_data["char_start"],
+                    chunk_data["char_end"],
+                    chunk_data["text"],
+                    emb
+                )
             )
+
+        cur.execute(
+            "UPDATE contracts SET page_count = %s, analysis_ingested_fingerprint = %s WHERE id = %s",
+            (len(pages), fingerprint, req.contract_id)
+        )
 
     return IngestResponse(
         contract_id=req.contract_id,
         page_count=len(pages),
         chunk_count=len(chunks)
     )
+
+
+def existing_ingestion(cur, contract_id, page_count):
+    cur.execute('SELECT count(*) FROM contract_chunks WHERE contract_id = %s', (contract_id,))
+    return IngestResponse(contract_id=contract_id, page_count=page_count, chunk_count=cur.fetchone()[0])
+
+
+def require_matching_ingestion(actual, expected):
+    if actual != expected:
+        raise analysis_conflict('STALE_ANALYSIS_INPUTS', 'The contract inputs changed during ingestion')

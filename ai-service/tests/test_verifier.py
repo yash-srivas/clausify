@@ -18,16 +18,18 @@ def test_verify_quote_exact_match():
     assert page == 2
     assert text == quote
 
-def test_verify_quote_fuzzy_match_95_percent():
+def test_verify_quote_preserves_extracted_whitespace_and_never_substitutes_terms():
     chunks = [
         {"id": "2", "page": 2, "text": "Customer aggregate liability for any claims or breaches shall not be limited."},
     ]
     # Minor whitespace and punctuation variation
-    quote = "Customer aggregate liability for any claims or breaches shall not be limited"
-    verified, page, _ = verify_quote(quote, chunks, min_fuzzy_ratio=0.95)
+    quote = "Customer aggregate liability for any claims or breaches shall   not be limited"
+    verified, page, original = verify_quote(quote, chunks)
 
     assert verified is True
     assert page == 2
+    assert original == chunks[0]['text'][:-1]
+    assert not verify_quote(quote.replace('not ', ''), chunks)[0]
 
 def test_verify_quote_rejects_hallucination():
     chunks = [

@@ -2,6 +2,7 @@ const express = require('express');
 const { param, body } = require('express-validator');
 const findingsController = require('../controllers/findings.controller');
 const auth = require('../middleware/auth');
+const requireRole = require('../middleware/requireRole');
 const validate = require('../middleware/validate');
 
 const router = express.Router();
@@ -48,6 +49,8 @@ router.post(
   validate,
   findingsController.regenerateRewrite
 );
+
+router.patch('/:id/rewrite', requireRole('associate'), [param('id').isUUID()], validate, findingsController.editClause);
 
 module.exports = router;
 

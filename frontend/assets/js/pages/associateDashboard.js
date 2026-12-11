@@ -168,22 +168,23 @@ async function loadTemplates() {
   const select = document.getElementById('templateSelect');
   try {
     const res = await api.get('/templates', { status: 'active' });
-    const templates = Array.isArray(res) ? res : (res.templates || []);
+    const seen = new Set();
+    const templates = (Array.isArray(res) ? res : (res.templates || [])).filter(template => {
+      if (template.status !== 'active') return false;
+      if (!template.selection_fingerprint) return true;
+      const key = JSON.stringify([template.organization_id, template.name, template.version, template.selection_fingerprint]);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
     if (!templates || templates.length === 0) {
       select.innerHTML = '<option value="">No active templates found</option>';
       return;
     }
 
-    const hasActive = templates.some((t) => t.status === 'active');
-    select.innerHTML = templates
-      .map(
-        (t, idx) => `
-      <option value="${t.id}" ${(t.status === 'active' || (!hasActive && idx === 0)) ? 'selected' : ''}>
-        ${t.name} (v${t.version}) - ${t.clause_count || 10} clauses
-      </option>
-    `
-      )
-      .join('');
+    select.replaceChildren(new Option('Choose a benchmark playbook', ''), ...templates.map(t =>
+      new Option(`${t.name} — v${t.version} · ${t.clause_count ?? 0} clauses`, t.id)));
+    if (templates.length === 1) select.value = templates[0].id;
   } catch (err) {
     select.innerHTML = '<option value="">Failed to load templates</option>';
     showToast('Failed to load benchmark templates: ' + err.message, 'danger');
@@ -378,6 +379,8 @@ function renderContractsTable() {
       }
 
       const dateStr = c.created_at ? new Date(c.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '--';
+      const changesRequested = c.changes_requested === true;
+      const reviewLink = `/associate/review.html?id=${encodeURIComponent(c.id)}${changesRequested ? '#partnerFeedback' : ''}`;
 
       return `
         <tr data-contract-id="${c.id}">
@@ -393,19 +396,19 @@ function renderContractsTable() {
               <i class="bi bi-bookmark-check text-primary me-1"></i>${c.template_name || 'Standard Safe Template'}
             </span>
           </td>
-          <td id="status-cell-${c.id}">${statusBadge}</td>
+          <td id="status-cell-${c.id}">${statusBadge}${changesRequested ? '<span class="d-block small fw-semibold text-warning-emphasis mt-1">Changes requested</span>' : ''}</td>
           <td>${riskHtml}</td>
           <td><span class="badge bg-light text-secondary border px-2 py-1">${c.page_count || 1} pgs</span></td>
           <td class="small text-muted fw-medium">${dateStr}</td>
           <td class="text-end">
             <div class="d-flex justify-content-end align-items-center gap-2">
-              <a href="/associate/review.html?id=${c.id}" class="btn btn-primary btn-sm px-3 py-1 shadow-sm d-inline-flex align-items-center gap-1" title="Open Review Workspace">
+              <a href="${reviewLink}" class="btn btn-primary btn-sm px-3 py-1 shadow-sm d-inline-flex align-items-center gap-1" title="Open Review Workspace">
                 <i class="bi bi-search"></i>
-                <span>Review</span>
+                <span>${changesRequested ? 'View feedback' : 'Review'}</span>
               </a>
-              <button class="btn btn-outline-secondary btn-sm reanalyze-btn p-1 px-2" data-id="${c.id}" title="Re-run AI Analysis">
+              ${['analyzed', 'in_review', 'failed'].includes(c.status) ? `<button class="btn btn-outline-secondary btn-sm reanalyze-btn p-1 px-2" data-id="${c.id}" title="Re-run AI Analysis">
                 <i class="bi bi-arrow-repeat"></i>
-              </button>
+              </button>` : ''}
             </div>
           </td>
         </tr>

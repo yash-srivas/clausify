@@ -1,12 +1,48 @@
 const express = require('express');
 const { param, body } = require('express-validator');
 const contractsController = require('../controllers/contracts.controller');
+const evidenceController = require('../controllers/evidence.controller');
 const auth = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
 const validate = require('../middleware/validate');
 const { upload } = require('../utils/fileValidator');
+const db = require('../config/db');
+const { verifyContractAccess } = require('../services/contractAccess');
+const { beginSubmission, beginPartnerDecision } = require('../services/associateSigning');
 
 const router = express.Router();
+
+function requireBearer(req, res, next) {
+  res.set('Cache-Control', 'no-store');
+  if (!/^Bearer \S+$/.test(req.headers.authorization || '')) {
+    return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Bearer authorization is required' } });
+  }
+  next();
+}
+
+for (const [suffix, handler] of [['verify', evidenceController.verifySubmission], ['export', evidenceController.exportSubmission],
+  ['report', evidenceController.finalReport], ['pdf', evidenceController.originalSubmissionPdf]]) {
+  router.get(`/:id/evidence/:snapshotId/${suffix}`, requireBearer, auth, [param('id').isUUID(), param('snapshotId').isUUID()], validate, handler);
+}
+
+router.get('/:id/signing/partners', requireBearer, auth, requireRole('associate'), [param('id').isUUID()], validate,
+  async (req, res, next) => {
+    try {
+      const { rows: [contract] } = await db.query('SELECT uploaded_by,organization_id FROM contracts WHERE id=$1', [req.params.id]);
+      verifyContractAccess(contract, req.user);
+      const { rows } = await db.query(`SELECT id,name FROM users WHERE organization_id=$1 AND role='partner' AND is_active ORDER BY name,id`,
+        [contract.organization_id]);
+      res.json({ partners: rows });
+    } catch (error) { next(error); }
+  });
+router.post('/:id/signing/challenge', requireBearer, auth, requireRole('associate'), [param('id').isUUID()], validate,
+  async (req, res, next) => {
+    try { res.json(await beginSubmission(req.user, req.params.id.toLowerCase(), req.body)); } catch (error) { next(error); }
+  });
+router.post('/:id/decision/challenge', requireBearer, auth, requireRole('partner'), [param('id').isUUID()], validate,
+  async (req, res, next) => {
+    try { res.json(await beginPartnerDecision(req.user, req.params.id.toLowerCase(), req.body)); } catch (error) { next(error); }
+  });
 
 router.use(auth);
 
@@ -65,7 +101,8 @@ router.post(
 // POST /api/contracts/:id/submit (Associate submits)
 router.post(
   '/:id/submit',
-  requireRole('associate', 'partner'),
+  requireBearer,
+  requireRole('associate'),
   [param('id').isUUID().withMessage('Valid contract UUID is required')],
   validate,
   contractsController.submitForApproval

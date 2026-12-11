@@ -39,7 +39,9 @@ export class PdfViewer {
 
     try {
       console.log('[PdfViewer] Calling pdfjsLib.getDocument...');
-      const loadingTask = window.pdfjsLib.getDocument(source);
+      const options = typeof source === 'string' ? { url: source }
+        : source instanceof ArrayBuffer || ArrayBuffer.isView(source) ? { data: source } : source;
+      const loadingTask = window.pdfjsLib.getDocument({ ...options, isEvalSupported: false });
       console.log('[PdfViewer] Awaiting loadingTask.promise...');
       this.pdfDoc = await loadingTask.promise;
       console.log('[PdfViewer] PDF document loaded, numPages:', this.pdfDoc.numPages);
@@ -144,7 +146,9 @@ export class PdfViewer {
    * Sets findings and applies highlight overlays across pages
    */
   setFindings(findings) {
-    this.findings = findings || [];
+    this.findings = (findings || []).flatMap(finding => finding.analysis_evidence?.source_segments
+      ? finding.analysis_evidence.source_segments.map(segment => ({ ...finding, page: Number(segment.page), text_span: segment.text }))
+      : [finding]);
     this.applyAllHighlights();
   }
 

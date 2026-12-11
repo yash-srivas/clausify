@@ -130,7 +130,7 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
     const patchRes = await request(app)
       .patch(`/api/findings/${createdFindingId}`)
       .set('Authorization', `Bearer ${associateToken}`)
-      .send({ status: 'accepted' });
+      .send({ status: 'accepted', review_revision: listRes.body.contract.review_revision });
 
     expect(patchRes.status).toBe(200);
     expect(patchRes.body.finding.status).toBe('accepted');
@@ -139,7 +139,7 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
     const commentRes = await request(app)
       .post(`/api/findings/${createdFindingId}/comments`)
       .set('Authorization', `Bearer ${associateToken}`)
-      .send({ body: 'Accepted: we will counter-propose the standard 12-month fee cap.' });
+      .send({ body: 'Accepted: we will counter-propose the standard 12-month fee cap.', review_revision: patchRes.body.review_revision });
 
     expect(commentRes.status).toBe(201);
     expect(commentRes.body.comment.body).toContain('counter-propose');
@@ -154,10 +154,14 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
   });
 
   test('Workflow Escalation: Associate submits, Partner approves', async () => {
+    const reviewRes = await request(app)
+      .get(`/api/contracts/${uploadedContractId}/findings`)
+      .set('Authorization', `Bearer ${associateToken}`);
     // 1. Associate submits contract for approval -> escalated
     const submitRes = await request(app)
       .post(`/api/contracts/${uploadedContractId}/submit`)
-      .set('Authorization', `Bearer ${associateToken}`);
+      .set('Authorization', `Bearer ${associateToken}`)
+      .send({ review_revision: reviewRes.body.contract.review_revision });
 
     expect(submitRes.status).toBe(200);
     expect(submitRes.body.contract.status).toBe('escalated');
@@ -175,7 +179,7 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
     const approveRes = await request(app)
       .post(`/api/contracts/${uploadedContractId}/approve`)
       .set('Authorization', `Bearer ${partnerToken}`)
-      .send({ note: 'Reviewed and approved with redlined liability terms.' });
+      .send({ note: 'Reviewed and approved with redlined liability terms.', review_revision: submitRes.body.contract.review_revision });
 
     expect(approveRes.status).toBe(200);
     expect(approveRes.body.contract.status).toBe('approved');

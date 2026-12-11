@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List, Optional
 from uuid import UUID
 
@@ -9,9 +9,13 @@ class HealthResponse(BaseModel):
     embedding_provider: str
     llm_provider: str
 
-class IngestRequest(BaseModel):
+class AnalysisRunRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     contract_id: str
-    file_path: str
+    analysis_revision: str
+
+class IngestRequest(AnalysisRunRequest):
+    pass
 
 class IngestResponse(BaseModel):
     contract_id: str
@@ -27,32 +31,35 @@ class EmbedTemplateResponse(BaseModel):
 
 class FindingModel(BaseModel):
     clause_type: str
-    risk_level: str = Field(description="Must be LOW, MEDIUM, or HIGH")
-    page: int
+    risk_level: Optional[str] = Field(description="LOW, MEDIUM or HIGH for scored findings; null for coverage warnings")
+    page: Optional[int]
     text_span: str
     reason: str
     suggested_rewrite: Optional[str] = None
     source: str = "llm"
     template_clause_id: Optional[str] = None
     verified: bool = True
+    analysis_evidence: dict
 
 class AnalyzeStats(BaseModel):
     clauses_analyzed: int
     findings: int
     rejected_unverified: int
     cache_hits: int
+    coverage_warnings: int
+    reviewed_clauses: int
+    observations: int
 
-class AnalyzeRequest(BaseModel):
-    contract_id: str
-    template_id: str
-    clause_types: Optional[List[str]] = None
+class AnalyzeRequest(AnalysisRunRequest):
+    pass
 
 class AnalyzeResponse(BaseModel):
     contract_id: str
-    overall_risk_score: int
+    overall_risk_score: Optional[int]
     risk_band: str
     findings: List[FindingModel]
     stats: AnalyzeStats
+    analysis_context: dict
 
 class RewriteRequest(BaseModel):
     finding_id: Optional[str] = None
