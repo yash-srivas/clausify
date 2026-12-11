@@ -1,0 +1,115 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: legal_risk_db
+    restart: always
+    environment:
+      POSTGRES_DB: legal_risk_analyzer
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/migrations/001_review_integrity.sql:/docker-entrypoint-initdb.d/03_review_integrity.sql:ro
+      - ./db/migrations/002_evidence.sql:/docker-entrypoint-initdb.d/04_evidence.sql:ro
+      - ./db/migrations/003_frozen_submissions.sql:/docker-entrypoint-initdb.d/05_frozen_submissions.sql:ro
+      - ./db/migrations/004_evidence_verification.sql:/docker-entrypoint-initdb.d/06_evidence_verification.sql:ro
+      - ./db/migrations/005_associate_signing.sql:/docker-entrypoint-initdb.d/07_associate_signing.sql:ro
+      - ./db/migrations/006_manual_clause_edits.sql:/docker-entrypoint-initdb.d/08_manual_clause_edits.sql:ro
+      - ./db/migrations/007_source_grounded_analysis.sql:/docker-entrypoint-initdb.d/09_source_grounded_analysis.sql:ro
+      - ./db/migrations/008_clause_review_coverage.sql:/docker-entrypoint-initdb.d/10_clause_review_coverage.sql:ro
+      - ./db/migrations/009_structured_playbooks.sql:/docker-entrypoint-initdb.d/11_structured_playbooks.sql:ro
+      - ./db/migrations/010_review_mail_claims.sql:/docker-entrypoint-initdb.d/12_review_mail_claims.sql:ro
+      - ./db/migrations/011_partner_decision_signing.sql:/docker-entrypoint-initdb.d/13_partner_decision_signing.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d legal_risk_analyzer"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - legal_network
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: legal_risk_ai
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/legal_risk_analyzer
+      INTERNAL_API_KEY: dev-internal-secret-key-32chars-min!
+      EMBEDDING_PROVIDER: mock
+      LLM_PROVIDER: mock
+      EMBEDDING_MODEL: text-embedding-3-small
+      LLM_MODEL: gpt-4o-mini
+      EMBEDDING_DIM: 1536
+      ANALYZE_BATCH_SIZE: 3
+      ANALYZE_BATCH_DELAY_MS: 100
+      TOP_K: 4
+      UPLOAD_DIR: /app/uploads
+      FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:-}
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - legal_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: legal_risk_backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/legal_risk_analyzer
+      JWT_SECRET: dev-jwt-super-secret-key-must-be-long-and-random-12345
+      JWT_EXPIRES_IN: 8h
+      AI_SERVICE_URL: http://ai-service:8000
+      INTERNAL_API_KEY: dev-internal-secret-key-32chars-min!
+      CORS_ORIGIN: "http://localhost:3000"
+      UPLOAD_DIR: /app/uploads
+      MAX_UPLOAD_MB: 20
+      SIGNING_OTP_PEPPER: ${SIGNING_OTP_PEPPER:-}
+      FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:-}
+      REQUIRE_PARTNER_SIGNATURE: ${REQUIRE_PARTNER_SIGNATURE:-true}
+      CHECKPOINT_STORE_DIR: /app/witness/store
+      CHECKPOINT_STORE_ID: ${CHECKPOINT_STORE_ID:-}
+      CHECKPOINT_PUBLIC_KEY_FILE: /app/witness/witness-public.pem
+      CHECKPOINT_PRIVATE_KEY_FILE: /app/witness/witness-private.pem
+      CHECKPOINT_AUTO_PUBLISH: ${CHECKPOINT_AUTO_PUBLISH:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./frontend:/app/frontend
+      - witnessdata:/app/witness
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    networks:
+      - legal_network
+
+volumes:
+  pgdata:
+    driver: local
+  witnessdata:
+    driver: local
+
+networks:
+  legal_network:
+    driver: bridge

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contract Review Workspace | Legal Risk Analyzer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/assets/vendor/pdf_viewer.min.css">
+  <link rel="stylesheet" href="/assets/css/app.css?v=2.1">
+  <link rel="stylesheet" href="/assets/css/themes.css?v=2.1">
+  <style>
+    .workspace-wrapper {
+      height: calc(100vh - 108px);
+      padding: 12px 16px 16px 16px;
+    }
+    .pdf-pane-card {
+      height: 100%;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pdf-scroll-area {
+      height: 100%;
+      overflow-y: auto;
+      background: #F1F5F9;
+      padding: 20px 16px;
+    }
+    html[data-mode="dark"] .pdf-scroll-area {
+      background: #090D16 !important;
+    }
+    .findings-pane-card {
+      height: 100%;
+      min-height: 0;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #partnerFeedback {
+      scroll-margin-top: 7rem;
+    }
+    #partnerFeedbackNote {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 24vh;
+      overflow-y: auto;
+    }
+    .pdf-page-container {
+      border-radius: 6px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <!-- Dynamic Floating Navbar -->
+  <div id="navbarPlaceholder"></div>
+
+  <!-- Operational Header -->
+  <div class="operational-subnav py-2 px-3 px-xl-4 shadow-2xs">
+    <div class="container-fluid px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="d-flex align-items-center gap-3">
+        <a href="/associate/dashboard.html" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 py-1 text-decoration-none" title="Back to Matters">
+          <i class="bi bi-arrow-left me-1"></i> Matters
+        </a>
+        <span class="small text-muted d-none d-md-inline">&bull;</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 0.7rem;">
+          <i class="bi bi-file-earmark-pdf me-1"></i> Contract Review Workspace
+        </span>
+        <span class="small text-muted d-none d-md-inline">&bull;</span>
+        <span class="small text-secondary d-none d-md-inline" id="subnavDocLabel">Delaware Vetted Matter</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="small hero-lead font-mono" style="font-size: 0.72rem;">
+          <i class="bi bi-check-all text-success me-1"></i> Split-Screen Redline Mode
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workspace Container (Split Pane) -->
+  <div class="container-fluid workspace-wrapper">
+    <div class="row g-3 h-100">
+      
+      <!-- Left 58%: PDF Viewer Pane -->
+      <div class="col-12 col-lg-7 d-flex flex-column h-100">
+        <div class="pdf-pane-card">
+          <!-- PDF Toolbar -->
+          <div class="pdf-toolbar px-3 py-2 d-flex justify-content-between align-items-center" style="z-index: 20;">
+            <div class="d-flex align-items-center gap-2">
+              <a href="/associate/dashboard.html" class="btn btn-outline-secondary btn-sm px-2 py-1 rounded-pill" title="Back to Dashboard">
+                <i class="bi bi-arrow-left"></i>
+              </a>
+              <div>
+                <span id="docTitle" class="fw-bold hero-title text-truncate small d-inline-block align-middle" style="max-width: 280px;">Loading document...</span>
+                <span id="pageCountBadge" class="clay-badge clay-badge-processing ms-2">-- pages</span>
+              </div>
+            </div>
+
+            <div class="pdf-zoom-controls d-flex align-items-center gap-1 p-1 rounded-pill">
+              <button id="zoomOutBtn" class="btn btn-sm btn-link text-secondary p-1 px-2" title="Zoom Out">
+                <i class="bi bi-dash-lg"></i>
+              </button>
+              <span id="zoomLevel" class="small fw-bold hero-title px-1" style="min-width: 44px; text-align: center;">115%</span>
+              <button id="zoomInBtn" class="btn btn-sm btn-link text-secondary p-1 px-2" title="Zoom In">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+              <button id="fitWidthBtn" class="btn btn-sm btn-link text-secondary p-1 px-2 border-start" title="Reset Zoom">
+                <i class="bi bi-arrows-angle-expand"></i>
+              </button>
+              <button id="exportReportBtn" class="btn btn-sm btn-outline-primary ms-2 px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1" disabled>
+                <i class="bi bi-file-earmark-pdf"></i>
+                <span class="d-none d-md-inline" style="font-size: 0.75rem;">Review report</span>
+              </button>
+              <button type="button" id="exportEvidenceBundleBtn" class="btn btn-sm btn-outline-secondary" hidden>Evidence Bundle</button>
+            </div>
+          </div>
+          <p id="finalReportStatus" class="small px-3 mb-1" role="status"></p>
+
+          <!-- Scrollable PDF Canvas Container -->
+          <div class="pdf-scroll-area flex-grow-1" id="pdfScrollContainer">
+            <div id="pdfViewerContainer" class="d-flex flex-column align-items-center"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 42%: Findings & Risk Panel Pane -->
+      <div class="col-12 col-lg-5 d-flex flex-column h-100">
+        <section id="partnerFeedback" class="alert alert-warning flex-shrink-0 mb-2" aria-labelledby="partnerFeedbackTitle" hidden>
+          <h2 id="partnerFeedbackTitle" class="h5 mb-1">Changes Requested by Partner</h2>
+          <p class="small mb-2"><strong id="partnerFeedbackAuthor"></strong> · <time id="partnerFeedbackTime"></time></p>
+          <p class="small mb-2">Changes are required. Read the feedback below before editing or signing again.</p>
+          <div id="partnerFeedbackNote" class="mb-2" tabindex="0" aria-label="Partner feedback"></div>
+          <a href="#findingsPanelContainer" class="alert-link small">Go to review findings</a>
+        </section>
+        <div class="findings-pane-card" id="findingsPanelContainer">
+          <!-- Rendered by findingsPanel.js -->
+          <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+            <div class="spinner-border text-primary me-2" role="status"></div>
+            <span>Loading risk findings...</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
+  <script src="/assets/vendor/pdf.min.js"></script>
+  <script type="module" src="/assets/js/themeSwitcher.js?v=2.1"></script>
+  <script type="module" src="/assets/js/pages/associateReview.js?v=partner-feedback"></script>
+</body>
+</html>
