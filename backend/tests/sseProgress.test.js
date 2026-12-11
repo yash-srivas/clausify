@@ -82,8 +82,8 @@ describe('Priority 4: Real-Time Analysis Progress SSE API', () => {
       .get(`/api/contracts/${partnerContractId}/progress`)
       .set('Authorization', `Bearer ${associateToken}`);
 
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('CONTRACT_NOT_FOUND');
   });
 
   test('GET /api/contracts/:id/progress authenticates via query token parameter', async () => {

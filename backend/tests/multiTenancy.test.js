@@ -86,7 +86,7 @@ describe('Priority 7: Multi-Tenancy and Organization Isolation', () => {
     // 5. Seed a contract in Firm Alpha
     const cRes = await db.query(
       `INSERT INTO contracts (organization_id, title, original_filename, file_path, uploaded_by, status, overall_risk_score, created_at, updated_at)
-       VALUES ($1, 'Alpha Confidential Contract', 'alpha.pdf', 'uploads/alpha.pdf', $2, 'escalated', 65, NOW(), NOW())
+       VALUES ($1, 'Alpha Confidential Contract', 'alpha.pdf', 'uploads/alpha.pdf', $2, 'in_review', 65, NOW(), NOW())
        RETURNING id`,
       [orgAlphaId, userAlphaAssocId]
     );

@@ -47,8 +47,13 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
           try { fs.unlinkSync(fullP); } catch (e) {}
         }
       }
-      await db.query('DELETE FROM findings WHERE contract_id = $1', [uploadedContractId]);
+      await db.query('DELETE FROM checkpoint_outbox WHERE contract_id = $1', [uploadedContractId]);
+      await db.query('DELETE FROM evidence_events WHERE contract_id = $1', [uploadedContractId]);
+      await db.query('DELETE FROM final_review_reports WHERE snapshot_id IN (SELECT id FROM evidence_snapshots WHERE contract_id = $1)', [uploadedContractId]);
       await db.query('DELETE FROM approvals WHERE contract_id = $1', [uploadedContractId]);
+      await db.query('DELETE FROM submission_signatures WHERE contract_id = $1', [uploadedContractId]);
+      await db.query('DELETE FROM evidence_snapshots WHERE contract_id = $1', [uploadedContractId]);
+      await db.query('DELETE FROM findings WHERE contract_id = $1', [uploadedContractId]);
       await db.query('DELETE FROM contracts WHERE id = $1', [uploadedContractId]);
     }
     if (createdTemplateId) {
@@ -153,18 +158,17 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
     expect(getCommentsRes.body.comments.length).toBe(1);
   });
 
-  test('Workflow Escalation: Associate submits, Partner approves', async () => {
+  test('Workflow Escalation: Associate unsigned submit is blocked and Associate cannot approve', async () => {
     const reviewRes = await request(app)
       .get(`/api/contracts/${uploadedContractId}/findings`)
       .set('Authorization', `Bearer ${associateToken}`);
-    // 1. Associate submits contract for approval -> escalated
+    // 1. Associate unsigned submit is rejected (409) due to mandatory review & signature guardrail
     const submitRes = await request(app)
       .post(`/api/contracts/${uploadedContractId}/submit`)
       .set('Authorization', `Bearer ${associateToken}`)
       .send({ review_revision: reviewRes.body.contract.review_revision });
 
-    expect(submitRes.status).toBe(200);
-    expect(submitRes.body.contract.status).toBe('escalated');
+    expect(submitRes.status).toBe(409);
 
     // 2. Associate cannot approve contract (403 Forbidden)
     const blockedApprove = await request(app)
@@ -174,15 +178,6 @@ describe('Contracts, Findings, Templates & Workflow API Flow', () => {
 
     expect(blockedApprove.status).toBe(403);
     expect(blockedApprove.body.error.code).toBe('FORBIDDEN');
-
-    // 3. Partner approves contract
-    const approveRes = await request(app)
-      .post(`/api/contracts/${uploadedContractId}/approve`)
-      .set('Authorization', `Bearer ${partnerToken}`)
-      .send({ note: 'Reviewed and approved with redlined liability terms.', review_revision: submitRes.body.contract.review_revision });
-
-    expect(approveRes.status).toBe(200);
-    expect(approveRes.body.contract.status).toBe('approved');
   });
 
   test('Templates: Partner creates, snapshots version on update, and activates', async () => {

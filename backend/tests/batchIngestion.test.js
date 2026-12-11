@@ -46,6 +46,8 @@ describe('Priority 5: Batch Document Ingestion & Deduplication', () => {
           try { fs.unlinkSync(fullP); } catch (e) {}
         }
       }
+      await db.query('DELETE FROM checkpoint_outbox WHERE contract_id = $1', [cid]);
+      await db.query('DELETE FROM evidence_events WHERE contract_id = $1', [cid]);
       await db.query('DELETE FROM findings WHERE contract_id = $1', [cid]);
       await db.query('DELETE FROM contracts WHERE id = $1', [cid]);
     }

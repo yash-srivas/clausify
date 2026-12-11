@@ -219,6 +219,24 @@ async function embedTemplate({ templateId }) {
   );
 }
 
+async function runAgentReview({ contractId, categories, posture = 'balanced' }) {
+  return withRetry(
+    async () => {
+      const res = await client.post(
+        '/agent/review',
+        {
+          contract_id: contractId,
+          categories: categories || null,
+          posture,
+        },
+        { timeout: TIMEOUTS.ANALYZE }
+      );
+      return res.data;
+    },
+    { retries: 1, delayMs: 500, isIdempotent: true }
+  );
+}
+
 module.exports = {
   TIMEOUTS,
   CircuitBreaker,
@@ -230,4 +248,5 @@ module.exports = {
   analyzeContract,
   rewriteClause,
   embedTemplate,
+  runAgentReview,
 };

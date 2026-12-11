@@ -907,6 +907,33 @@ async function streamContractProgress(req, res, next) {
   }
 }
 
+// POST /api/contracts/:id/agent-review (Autonomous Agentic AI workflow with HITL checkpoint)
+async function agentReviewContract(req, res, next) {
+  try {
+    const { id } = req.params;
+    const posture = req.body?.posture || 'balanced';
+    const categories = Array.isArray(req.body?.categories) ? req.body.categories : null;
+
+    const contractRes = await db.query(
+      `SELECT id, uploaded_by, organization_id, status FROM contracts WHERE id = $1`,
+      [id]
+    );
+    if (contractRes.rows.length === 0) {
+      return res.status(404).json({
+        error: { code: 'CONTRACT_NOT_FOUND', message: 'Contract not found' },
+      });
+    }
+    const contract = contractRes.rows[0];
+    verifyContractAccess(contract, req.user);
+
+    const agentResult = await aiClient.runAgentReview({ contractId: id, categories, posture });
+    res.locals.entityId = id;
+    return res.status(200).json({ contract_id: id, ...agentResult });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   uploadContract,
   uploadBatchContracts,
@@ -923,5 +950,6 @@ module.exports = {
   getContractReport,
   exportContractPdfReport,
   streamContractProgress,
+  agentReviewContract,
 };
 

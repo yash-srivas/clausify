@@ -149,6 +149,14 @@ router.get(
   contractsController.exportContractPdfReport
 );
 
+// POST /api/contracts/:id/agent-review (Autonomous Agentic AI multi-step triage & verification)
+router.post(
+  '/:id/agent-review',
+  [param('id').isUUID().withMessage('Valid contract UUID is required')],
+  validate,
+  contractsController.agentReviewContract
+);
+
 // GET /api/contracts/:id/progress (Server-Sent Events for real-time analysis pipeline progress)
 router.get(
   '/:id/progress',

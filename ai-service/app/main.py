@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
 from .db import check_db_health
 from .schemas import HealthResponse
-from .routers import ingest, templates, analyze, rewrite
+from .routers import ingest, templates, analyze, rewrite, agent
 
 app = FastAPI(
     title="Intelligent Legal Contract & Vendor Risk Analyzer - AI Service",
@@ -45,4 +45,5 @@ app.include_router(ingest.router)
 app.include_router(templates.router)
 app.include_router(analyze.router)
 app.include_router(rewrite.router)
+app.include_router(agent.router)
 

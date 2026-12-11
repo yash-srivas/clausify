@@ -15,6 +15,8 @@ describe('Contract State Machine & Workflow Transitions', () => {
 
   afterAll(async () => {
     if (testContractId) {
+      await db.query('DELETE FROM checkpoint_outbox WHERE contract_id = $1', [testContractId]);
+      await db.query('DELETE FROM evidence_events WHERE contract_id = $1', [testContractId]);
       await db.query('DELETE FROM contracts WHERE id = $1', [testContractId]);
     }
     await db.pool.end();
@@ -51,13 +53,13 @@ describe('Contract State Machine & Workflow Transitions', () => {
     const s2 = await workflow.transitionContract(testContractId, 'analyzed');
     expect(s2.status).toBe('analyzed');
 
-    // 4. analyzed -> in_review -> escalated
-    await workflow.transitionContract(testContractId, 'in_review');
-    const s3 = await workflow.transitionContract(testContractId, 'escalated');
-    expect(s3.status).toBe('escalated');
+    // 4. analyzed -> in_review
+    const s3 = await workflow.transitionContract(testContractId, 'in_review');
+    expect(s3.status).toBe('in_review');
 
-    // 5. escalated -> approved
-    const s4 = await workflow.transitionContract(testContractId, 'approved');
-    expect(s4.status).toBe('approved');
+    // 5. in_review -> escalated without Associate signature is blocked by DB constraint trigger
+    await expect(workflow.transitionContract(testContractId, 'escalated')).rejects.toMatchObject({
+      code: 'P1E01',
+    });
   });
 });

@@ -488,4 +488,14 @@ Clausify implements defense-in-depth across **Authentication**, **Integrity**, *
    ```
 5. Open **`http://127.0.0.1:3000`** (or `http://localhost:3000`).
 
+---
+
+## 12. Agentic AI Workflow & Guardrails
+
+Clausify includes an autonomous **Plan -> Execute -> Verify -> Self-Correct -> HITL Checkpoint** agentic orchestrator (`ContractReviewAgent` in `ai-service/app/services/agent_orchestrator.py`), exposed via `POST /agent/review` and `POST /api/contracts/:id/agent-review`:
+
+- **Allow-Listed Tool Calling**: `sanitize_document`, `plan_clause_audit`, `run_heuristic_rules`, `verify_verbatim_quote` (with bounded self-correction alignment), `generate_posture_redline`, and `compute_risk_score`.
+- **Safety Guardrails**: Indirect prompt-injection sanitization, `MAX_AGENT_STEPS = 24` loop budget, `>= 0.95` verbatim quote verification, and mandatory **Human-in-the-Loop (HITL)** enforcement (`requires_human_approval: true` — the agent never approves or signs contracts).
+- **Full Documentation**: See [`AGENTIC_ARCHITECTURE.md`](AGENTIC_ARCHITECTURE.md) for the architecture diagram, tool catalog, guardrail specifications, and performance benchmarks.
+
 

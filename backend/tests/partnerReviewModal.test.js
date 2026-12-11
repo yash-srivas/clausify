@@ -15,11 +15,17 @@ function loadPage() {
   const modal = { show: jest.fn(), hide: () => element('decisionModal').events['hide.bs.modal']() };
   const document = { addEventListener: jest.fn(), getElementById: element };
   const window = { bootstrap: { Modal: { getOrCreateInstance: () => modal } } };
+  const signPartnerDecision = jest.fn(async (opts) => {
+    const payload = { note: opts.note || '', review_revision: opts.reviewRevision, snapshot_id: opts.snapshotId };
+    if (opts.acknowledgeMaterialRisks) payload.acknowledge_material_risks = true;
+    await api.post(`/contracts/${opts.contractId}/${opts.action}`, payload);
+    return { ok: true };
+  });
   const source = fs.readFileSync(path.join(__dirname, '../../frontend/assets/js/pages/partnerApprovals.js'), 'utf8')
     .replace(/^import .*;\r?$/gm, '');
   const page = vm.runInNewContext(`${source}\n decisionRole = 'partner'; decisionUserId = 'partner-id';
     contracts = [{ id: 'first' }, { id: 'second' }];
-    setupDecisionButtons(); ({ openDecisionModal });`, { document, window, api, showToast: jest.fn() });
+    setupDecisionButtons(); ({ openDecisionModal });`, { document, window, api, signPartnerDecision, showToast: jest.fn() });
   return { ...page, api, element };
 }
 
