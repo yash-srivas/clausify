@@ -1,5 +1,6 @@
 const QRCode = require('qrcode');
 const { SHA, sha256, requireEvidence } = require('./evidenceFormat');
+const { buildQrCertificateText } = require('./qrCertificate');
 const { materialFindings, sourceReviewRequired: sourceWarning } = require('./finalReviewPolicy');
 const { createLayout, MAX_REPORT } = require('./finalDossierLayout');
 
@@ -77,11 +78,32 @@ async function createFinalReport(verified, decision) {
     const snapshotId = verified.result?.snapshot_id;
     const snapshotSha = verified.result?.snapshot_sha256;
     if (snapshotId && snapshotSha) {
-      const baseUrl = (process.env.APP_BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
-      const verifyUrl = `${baseUrl}/verify.html?snapshot=${encodeURIComponent(snapshotId)}&hash=${encodeURIComponent(snapshotSha)}`;
-      const qrPng = await QRCode.toBuffer(verifyUrl, { width: 180, margin: 1, color: { dark: '#10243B', light: '#FFFFFF' } });
-      layout.qrBlock(qrPng, 'SCAN TO VERIFY DOCUMENT & SIGNATURES',
-        `Verify authenticity, Associate & Partner ECDSA P-256 signatures, and witness checkpoint:\n${verifyUrl}`);
+      const baseUrl = (process.env.APP_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+      const qrPayload = buildQrCertificateText({
+        snapshotId,
+        snapshotSha256: snapshotSha,
+        pdfSha256: verified.pdf?.sha256,
+        reportRef: documentRef,
+        contractTitle: title,
+        overallRiskScore: contract.overall_risk_score,
+        status: decision.decision,
+        reviewRevision: finalRevision,
+        associateName: signingStatus.associate_name,
+        associateEmail: signingStatus.associate_email,
+        associateFingerprint: signingStatus.credential_sha256,
+        partnerName: partner?.name,
+        partnerDecision: decision.decision,
+        partnerSigned: Boolean(decision.partnerSigned),
+        baseUrl,
+      });
+      const qrPng = await QRCode.toBuffer(qrPayload, {
+        width: 240,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#10243B', light: '#FFFFFF' },
+      });
+      layout.qrBlock(qrPng, 'SCAN TO VIEW & VERIFY CERTIFICATE',
+        'Scan with any phone camera to view signed Associate & Partner details, risk score, and SHA-256 fingerprints offline.');
     }
     const contents = toc();
     layout.newPage();

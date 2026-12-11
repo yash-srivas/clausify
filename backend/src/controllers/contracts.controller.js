@@ -726,7 +726,8 @@ async function recordPartnerDecision(req, res, next, { decision, nextStatus, mes
         try {
           report = await createFinalReport(verified, { approvalId: accepted.id, decision, decidedAt: accepted.decided_at,
             partner: req.user, note: accepted.note, finalRevision: snapshot.review_revision,
-            sequence: String(input.eventBytes.length + 1), history, receipt: receipt?.payload, exceptions });
+            sequence: String(input.eventBytes.length + 1), history, receipt: receipt?.payload, exceptions,
+            partnerSigned: Boolean(partnerProof) });
         } catch (error) {
           console.error('Final review rendering failed', { contractId: id, snapshotId: frozen.snapshot_id, code: error.code || error.name });
           throw Object.assign(new Error('The PDF could not be issued. The decision was not recorded and can be retried.'),

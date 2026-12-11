@@ -5,6 +5,7 @@ const db = require('../config/db');
 const validate = require('../middleware/validate');
 const { sha256, parseCanonical } = require('../services/evidenceFormat');
 const { loadCheckpointStore } = require('../services/checkpointStore');
+const { buildQrCertificateText } = require('../services/qrCertificate');
 
 const router = express.Router();
 
@@ -140,15 +141,34 @@ router.get('/:snapshotId', [param('snapshotId').isUUID()], validate, async (req,
 router.get('/:snapshotId/qr', [param('snapshotId').isUUID()], validate, async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
-    const { rows: [row] } = await db.query(
-      `SELECT id, encode(snapshot_hash, 'hex') AS snapshot_sha256 FROM public.evidence_snapshots WHERE id = $1`,
-      [req.params.snapshotId.toLowerCase()]
-    );
-    if (!row) {
+    const summary = await loadVerificationSummary(req.params.snapshotId.toLowerCase());
+    if (!summary) {
       return res.status(404).json({ error: { code: 'SNAPSHOT_NOT_FOUND', message: 'Verification record not found' } });
     }
-    const url = buildVerifyUrl(req, row.id, row.snapshot_sha256);
-    const png = await QRCode.toBuffer(url, { width: 220, margin: 1, color: { dark: '#10243B', light: '#FFFFFF' } });
+    const baseUrl = process.env.APP_BASE_URL || `${req.protocol}://${req.get('host')}`;
+    const qrPayload = buildQrCertificateText({
+      snapshotId: summary.snapshot_id,
+      snapshotSha256: summary.snapshot_sha256,
+      pdfSha256: summary.pdf_sha256,
+      reportRef: summary.report_ref,
+      contractTitle: summary.contract_title,
+      overallRiskScore: summary.overall_risk_score,
+      status: summary.status,
+      reviewRevision: summary.review_revision,
+      associateName: summary.associate_signature?.name,
+      associateEmail: summary.associate_signature?.email,
+      associateFingerprint: summary.associate_signature?.key_fingerprint,
+      partnerName: summary.partner_decision?.partner_name,
+      partnerDecision: summary.partner_decision?.decision,
+      partnerSigned: summary.partner_decision?.cryptographically_signed,
+      baseUrl,
+    });
+    const png = await QRCode.toBuffer(qrPayload, {
+      width: 260,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#10243B', light: '#FFFFFF' },
+    });
     res.set('Content-Type', 'image/png');
     return res.send(png);
   } catch (err) {
