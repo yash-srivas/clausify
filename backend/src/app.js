@@ -132,6 +132,14 @@ app.use('/api/*', (req, res) => {
   });
 });
 
+// Static HTML 404 fallback for non-API GET requests accepting HTML
+app.use((req, res, next) => {
+  if (req.method === 'GET' && !req.path.startsWith('/api') && req.accepts('html')) {
+    return res.status(404).sendFile(path.join(frontendDir, '404.html'));
+  }
+  next();
+});
+
 // Central Error Handler
 app.use(errorHandler);
 

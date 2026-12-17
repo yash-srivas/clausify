@@ -3,6 +3,23 @@
  */
 
 export function showToast(message, type = 'info', title = null) {
+  if (
+    typeof document !== 'undefined' &&
+    document.body &&
+    document.body.getAttribute('data-shell') === 'v2' &&
+    window.UI &&
+    window.UI.toast
+  ) {
+    const mapped =
+      type === 'danger' || type === 'error'
+        ? 'error'
+        : type === 'success' || type === 'ok'
+        ? 'success'
+        : 'info';
+    window.UI.toast.show(message, mapped);
+    return;
+  }
+
   let container = document.getElementById('toastContainer');
   if (!container) {
     container = document.createElement('div');
