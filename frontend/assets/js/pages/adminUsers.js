@@ -1,22 +1,20 @@
 /**
  * Admin Users Controller
  */
-
 import { api } from '../api.js';
 import { requireAuth, renderNavbar } from '../auth.js';
 import { showToast } from '../toast.js';
 
 let users = [];
+const esc = (s) => (window.UI ? window.UI.escapeHtml(s) : String(s ?? ''));
 
 document.addEventListener('DOMContentLoaded', async () => {
   const admin = requireAuth(['admin']);
   if (!admin) return;
 
   renderNavbar('admin-users');
-
   setupUserForm();
   setupResetPasswordForm();
-
   await loadUsers();
 });
 
@@ -27,61 +25,52 @@ async function loadUsers() {
     users = Array.isArray(res) ? res : (res.users || []);
     renderTable();
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-danger small py-3 text-center">Failed to load users: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="sev-high-text">Failed to load users: ${esc(err.message)}</td></tr>`;
   }
 }
 
 function renderTable() {
   const tbody = document.getElementById('usersTableBody');
   if (users.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No users found.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">No users found.</div></td></tr>';
     return;
   }
 
   tbody.innerHTML = users
     .map((u) => {
-      const roleBadge =
-        u.role === 'admin'
-          ? '<span class="badge badge-risk-high text-uppercase">ADMIN</span>'
-          : u.role === 'partner'
-          ? '<span class="badge bg-primary text-white text-uppercase">PARTNER</span>'
-          : '<span class="badge bg-secondary text-white text-uppercase">ASSOCIATE</span>';
+      const roleLabel = u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : 'User';
+      const statusHtml = u.is_active
+        ? '<span class="status-text"><span class="dot dot-ok"></span>Active</span>'
+        : '<span class="status-text text-muted"><span class="dot"></span>Inactive</span>';
 
-      const statusBadge = u.is_active
-        ? '<span class="clay-badge clay-badge-approved"><i class="bi bi-check-circle-fill"></i> ACTIVE</span>'
-        : '<span class="clay-badge clay-badge-rejected"><i class="bi bi-dash-circle-fill"></i> INACTIVE</span>';
-
-      const lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never';
-      const createdDate = u.created_at ? new Date(u.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '--';
+      const lastLogin = u.last_login_at
+        ? new Date(u.last_login_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : 'Never';
+      const createdDate = u.created_at
+        ? new Date(u.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+        : '—';
 
       return `
         <tr>
           <td>
-            <div class="d-flex align-items-center gap-2">
-              <div class="rounded-circle bg-white shadow-xs border text-primary fw-bold d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; font-size: 0.9rem;">
-                ${(u.name || 'U').charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <div class="fw-bold text-dark fs-6">${u.name}</div>
-                <div class="small text-muted">${u.email}</div>
-              </div>
-            </div>
+            <div style="font-weight:500;">${esc(u.name)}</div>
+            <div class="text-xs text-muted">${esc(u.email)}</div>
           </td>
-          <td>${roleBadge}</td>
-          <td>${statusBadge}</td>
-          <td class="small text-muted fw-medium">${createdDate}</td>
-          <td class="small text-muted fw-medium">${lastLogin}</td>
-          <td class="text-end">
-            <div class="d-flex justify-content-end align-items-center gap-1">
-              <button class="btn btn-outline-secondary btn-sm edit-user-btn p-1 px-2" data-id="${u.id}" title="Edit User">
-                <i class="bi bi-pencil"></i>
-              </button>
-              <button class="btn btn-outline-secondary btn-sm reset-pass-btn p-1 px-2" data-id="${u.id}" title="Reset Password">
-                <i class="bi bi-key"></i>
-              </button>
-              <button class="btn ${u.is_active ? 'btn-outline-danger' : 'btn-outline-success'} btn-sm toggle-status-btn p-1 px-2" data-id="${u.id}" data-active="${u.is_active}" title="${u.is_active ? 'Deactivate User' : 'Activate User'}">
-                <i class="bi ${u.is_active ? 'bi-person-slash' : 'bi-person-check'}"></i>
-              </button>
+          <td class="text-muted">${esc(roleLabel)}</td>
+          <td>${statusHtml}</td>
+          <td class="text-muted" style="white-space:nowrap;">${createdDate}</td>
+          <td class="text-muted" style="white-space:nowrap;">${lastLogin}</td>
+          <td class="table-actions">
+            <div class="dropdown">
+              <button type="button" class="btn btn-ghost btn-sm" data-dropdown-toggle aria-label="User actions">...</button>
+              <div class="dropdown-menu" role="menu">
+                <button type="button" class="dropdown-item edit-user-btn" data-id="${esc(u.id)}" role="menuitem">Edit</button>
+                <button type="button" class="dropdown-item reset-pass-btn" data-id="${esc(u.id)}" role="menuitem">Reset password</button>
+                <div class="dropdown-divider"></div>
+                <button type="button" class="dropdown-item ${u.is_active ? 'dropdown-item-danger' : ''} toggle-status-btn" data-id="${esc(u.id)}" data-active="${u.is_active}" role="menuitem">
+                  ${u.is_active ? 'Deactivate' : 'Activate'}
+                </button>
+              </div>
             </div>
           </td>
         </tr>
@@ -89,38 +78,58 @@ function renderTable() {
     })
     .join('');
 
-  // Edit listeners
+  if (window.UI) window.UI.dropdown.init(tbody);
+
   tbody.querySelectorAll('.edit-user-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-id');
-      openEditModal(id);
+      if (window.UI) window.UI.dropdown.closeAll();
+      openEditModal(btn.getAttribute('data-id'));
     });
   });
 
-  // Reset password listeners
   tbody.querySelectorAll('.reset-pass-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-id');
-      openResetModal(id);
+      if (window.UI) window.UI.dropdown.closeAll();
+      openResetModal(btn.getAttribute('data-id'));
     });
   });
 
-  // Toggle status listeners
   tbody.querySelectorAll('.toggle-status-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      if (window.UI) window.UI.dropdown.closeAll();
       const id = btn.getAttribute('data-id');
       const isCurrentlyActive = btn.getAttribute('data-active') === 'true';
       const newStatus = !isCurrentlyActive;
 
+      if (isCurrentlyActive) {
+        const ok = await window.UI.confirm({
+          title: 'Deactivate user',
+          message: 'This user will no longer be able to sign in.',
+          confirmText: 'Deactivate',
+          danger: true,
+        });
+        if (!ok) return;
+      }
+
       try {
         await api.patch(`/admin/users/${id}/status`, { is_active: newStatus });
-        showToast(`User ${newStatus ? 'activated' : 'deactivated'} successfully!`, 'success');
+        showToast(`User ${newStatus ? 'activated' : 'deactivated'}.`, 'success');
         await loadUsers();
       } catch (err) {
-        showToast('Failed to toggle status: ' + err.message, 'danger');
+        showToast('Failed to update status: ' + err.message, 'error');
       }
     });
   });
+}
+
+function openCreateModal() {
+  const form = document.getElementById('userForm');
+  form.reset();
+  document.getElementById('editUserId').value = '';
+  document.getElementById('userModalLabel').textContent = 'Add user';
+  document.getElementById('passwordGroup').classList.remove('hidden');
+  document.getElementById('userPasswordInput').setAttribute('required', 'true');
+  window.UI.modal.open('userModal');
 }
 
 function openEditModal(userId) {
@@ -131,14 +140,11 @@ function openEditModal(userId) {
   document.getElementById('userNameInput').value = user.name;
   document.getElementById('userEmailInput').value = user.email;
   document.getElementById('userRoleSelect').value = user.role;
-  document.getElementById('userModalLabel').textContent = 'Edit User Account';
-
-  // Hide password field for edit
-  document.getElementById('passwordGroup').classList.add('d-none');
+  document.getElementById('userModalLabel').textContent = 'Edit user';
+  document.getElementById('passwordGroup').classList.add('hidden');
   document.getElementById('userPasswordInput').removeAttribute('required');
 
-  const modalEl = document.getElementById('userModal');
-  new window.bootstrap.Modal(modalEl).show();
+  window.UI.modal.open('userModal');
 }
 
 function openResetModal(userId) {
@@ -148,25 +154,13 @@ function openResetModal(userId) {
   document.getElementById('resetUserId').value = user.id;
   document.getElementById('resetUserName').textContent = `${user.name} (${user.email})`;
   document.getElementById('newPasswordInput').value = '';
-
-  const modalEl = document.getElementById('resetPasswordModal');
-  new window.bootstrap.Modal(modalEl).show();
+  window.UI.modal.open('resetPasswordModal');
 }
 
 function setupUserForm() {
   const form = document.getElementById('userForm');
-  const modalEl = document.getElementById('userModal');
-
-  modalEl.addEventListener('show.bs.modal', (e) => {
-    // If opened via "Create" button
-    if (!document.getElementById('editUserId').value) {
-      document.getElementById('userModalLabel').textContent = 'Create User Account';
-      document.getElementById('passwordGroup').classList.remove('d-none');
-      document.getElementById('userPasswordInput').setAttribute('required', 'true');
-      form.reset();
-      document.getElementById('editUserId').value = '';
-    }
-  });
+  const addBtn = document.getElementById('addUserBtn');
+  if (addBtn) addBtn.addEventListener('click', openCreateModal);
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -182,19 +176,17 @@ function setupUserForm() {
     try {
       if (editId) {
         await api.put(`/admin/users/${editId}`, { name, email, role });
-        showToast('User updated successfully!', 'success');
+        showToast('User updated.', 'success');
       } else {
         await api.post('/admin/users', { name, email, role, password });
-        showToast('User created successfully!', 'success');
+        showToast('User created.', 'success');
       }
-
-      const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
-      if (modal) modal.hide();
+      window.UI.modal.close('userModal');
       form.reset();
       document.getElementById('editUserId').value = '';
       await loadUsers();
     } catch (err) {
-      showToast('Error saving user: ' + err.message, 'danger');
+      showToast('Failed to save user: ' + err.message, 'error');
     } finally {
       saveBtn.disabled = false;
     }
@@ -203,8 +195,6 @@ function setupUserForm() {
 
 function setupResetPasswordForm() {
   const form = document.getElementById('resetPasswordForm');
-  const modalEl = document.getElementById('resetPasswordModal');
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const userId = document.getElementById('resetUserId').value;
@@ -212,11 +202,10 @@ function setupResetPasswordForm() {
 
     try {
       await api.post(`/admin/users/${userId}/reset-password`, { password: newPassword });
-      showToast('Password reset successfully!', 'success');
-      const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
-      if (modal) modal.hide();
+      showToast('Password reset.', 'success');
+      window.UI.modal.close('resetPasswordModal');
     } catch (err) {
-      showToast('Failed to reset password: ' + err.message, 'danger');
+      showToast('Failed to reset password: ' + err.message, 'error');
     }
   });
 }
