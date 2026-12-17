@@ -1,21 +1,19 @@
 /**
- * Admin Audit Logs & Health Telemetry Controller
+ * Admin Audit Log & System Status Controller
  */
-
 import { api } from '../api.js';
 import { requireAuth, renderNavbar } from '../auth.js';
-import { showToast } from '../toast.js';
 
 let currentPage = 1;
 const limit = 20;
 let totalPages = 1;
+const esc = (s) => (window.UI ? window.UI.escapeHtml(s) : String(s ?? ''));
 
 document.addEventListener('DOMContentLoaded', async () => {
   const admin = requireAuth(['admin']);
   if (!admin) return;
 
   renderNavbar('admin-audit');
-
   setupFilters();
   setupPagination();
 
@@ -28,41 +26,48 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadAuditLogs();
 });
 
+function setStatusIndicator(badgeEl, textEl, label, dotClass, tooltip) {
+  if (textEl) textEl.textContent = label;
+  const dot = badgeEl?.querySelector('.dot');
+  if (dot) dot.className = `dot ${dotClass}`;
+  if (badgeEl) {
+    if (tooltip) badgeEl.setAttribute('title', tooltip);
+    else badgeEl.removeAttribute('title');
+  }
+}
+
 async function loadHealth() {
-  const backendHealthText = document.getElementById('backendHealthText');
-  const backendHealthBadge = document.getElementById('backendHealthBadge');
-  const aiHealthText = document.getElementById('aiHealthText');
-  const aiHealthBadge = document.getElementById('aiHealthBadge');
-  const dbHealthText = document.getElementById('dbHealthText');
-  const dbHealthBadge = document.getElementById('dbHealthBadge');
+  const backendBadge = document.getElementById('backendHealthBadge');
+  const backendText = document.getElementById('backendHealthText');
+  const aiBadge = document.getElementById('aiHealthBadge');
+  const aiText = document.getElementById('aiHealthText');
+  const dbBadge = document.getElementById('dbHealthBadge');
+  const dbText = document.getElementById('dbHealthText');
 
   try {
     const health = await api.get('/admin/health');
 
-    // Backend
-    backendHealthText.textContent = 'ONLINE (Port 3000)';
-    backendHealthBadge.className = 'clay-icon-sphere success fs-4';
+    setStatusIndicator(backendBadge, backendText, 'API online', 'dot-ok', '');
 
-    // AI Service
-    if (health.ai_service && health.ai_service.status === 'healthy') {
-      aiHealthText.textContent = `ONLINE (${health.ai_service.providers ? health.ai_service.providers.embedding.toUpperCase() : 'MOCK'})`;
-      aiHealthBadge.className = 'clay-icon-sphere success fs-4';
+    const aiVal = typeof health.ai_service === 'string' ? health.ai_service : health.ai_service?.status;
+    if (aiVal === 'healthy' || aiVal === 'online' || aiVal === 'ok') {
+      setStatusIndicator(aiBadge, aiText, 'AI service online', 'dot-ok', '');
     } else {
-      aiHealthText.textContent = 'OFFLINE / UNREACHABLE';
-      aiHealthBadge.className = 'clay-icon-sphere warning fs-4';
+      const stateLabel = aiVal ? String(aiVal) : 'unavailable';
+      setStatusIndicator(aiBadge, aiText, `AI service ${stateLabel}`, 'dot-warn', `AI service reported: ${stateLabel}`);
     }
 
-    // Database
-    if (health.database && health.database.status === 'connected') {
-      dbHealthText.textContent = `CONNECTED (pgvector ${health.database.pgvector ? 'OK' : 'N/A'})`;
-      dbHealthBadge.className = 'clay-icon-sphere success fs-4';
+    const dbVal = typeof health.database === 'string' ? health.database : health.database?.status;
+    if (dbVal === 'connected' || dbVal === 'healthy' || dbVal === 'ok') {
+      setStatusIndicator(dbBadge, dbText, 'Database connected', 'dot-ok', '');
     } else {
-      dbHealthText.textContent = 'DISCONNECTED';
-      dbHealthBadge.className = 'clay-icon-sphere danger fs-4';
+      const stateLabel = dbVal ? String(dbVal) : 'disconnected';
+      setStatusIndicator(dbBadge, dbText, `Database ${stateLabel}`, 'dot-down', `Database reported: ${stateLabel}`);
     }
   } catch (err) {
-    backendHealthText.textContent = 'ERROR';
-    backendHealthBadge.className = 'clay-icon-sphere danger fs-4';
+    setStatusIndicator(backendBadge, backendText, 'API error', 'dot-down', err.message);
+    setStatusIndicator(aiBadge, aiText, 'AI service unknown', 'dot-warn', 'Unable to reach health endpoint');
+    setStatusIndicator(dbBadge, dbText, 'Database unknown', 'dot-warn', 'Unable to reach health endpoint');
   }
 }
 
@@ -79,46 +84,37 @@ async function loadAuditLogs() {
       action: action || undefined,
     });
 
-    const logs = res.logs || [];
-    const pagination = res.pagination || { totalPages: 1, total: 0 };
+    const logs = res.audit_logs || res.logs || [];
+    const pagination = res.pagination || { totalPages: 1, total: logs.length };
     totalPages = pagination.totalPages || 1;
-
     updatePaginationUI(pagination);
 
     if (logs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No audit logs found.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state">No audit events found.</div></td></tr>';
       return;
     }
 
     tbody.innerHTML = logs
       .map((log) => {
-        const timeStr = new Date(log.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-        const actionBadgeClass =
-          log.action.startsWith('POST')
-            ? 'badge bg-primary text-white'
-            : log.action.startsWith('PATCH')
-            ? 'badge bg-warning text-dark'
-            : log.action.startsWith('PUT')
-            ? 'badge bg-info text-dark'
-            : 'badge bg-secondary text-white';
-
+        const timeStr = new Date(log.created_at).toLocaleDateString([], {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
         return `
           <tr>
-            <td class="small text-muted fw-medium text-nowrap">${timeStr}</td>
+            <td class="text-muted" style="white-space:nowrap;">${timeStr}</td>
             <td>
-              <div class="fw-bold text-dark fs-6">${log.user_name || 'System / Guest'}</div>
-              <div class="text-muted small">${log.user_email || '--'}</div>
+              <div style="font-weight:500;">${esc(log.user_name || 'System')}</div>
+              <div class="text-xs text-muted">${esc(log.user_email || '—')}</div>
             </td>
-            <td><span class="${actionBadgeClass} px-2 py-1">${log.action}</span></td>
-            <td><span class="badge bg-white text-secondary border px-2 py-1 text-uppercase">${log.entity}</span></td>
-            <td class="small font-monospace text-muted text-truncate" style="max-width: 140px;">
-              ${log.entity_id || '--'}
-            </td>
-            <td class="small text-muted font-monospace">${log.ip || '127.0.0.1'}</td>
-            <td class="text-end">
-              <button class="btn btn-outline-secondary btn-sm px-3 py-1 inspect-btn" data-meta="${encodeURIComponent(JSON.stringify(log.metadata || {}, null, 2))}">
-                <i class="bi bi-code-slash me-1"></i>Inspect
-              </button>
+            <td class="mono text-xs">${esc(log.action)}</td>
+            <td class="text-muted">${esc(log.entity)}</td>
+            <td class="mono text-xs text-muted" style="max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(log.entity_id || '—')}</td>
+            <td class="mono text-xs text-muted">${esc(log.ip || '—')}</td>
+            <td class="table-actions">
+              <button type="button" class="link inspect-btn" data-meta="${encodeURIComponent(JSON.stringify(log.metadata || {}, null, 2))}">Inspect</button>
             </td>
           </tr>
         `;
@@ -129,11 +125,11 @@ async function loadAuditLogs() {
       btn.addEventListener('click', () => {
         const meta = decodeURIComponent(btn.getAttribute('data-meta'));
         document.getElementById('metaContent').textContent = meta;
-        new window.bootstrap.Modal(document.getElementById('metadataModal')).show();
+        window.UI.drawer.open('metadataModal');
       });
     });
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="7" class="text-danger small py-3 text-center">Failed to load audit logs: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="sev-high-text">Failed to load audit log: ${esc(err.message)}</td></tr>`;
   }
 }
 
@@ -157,17 +153,13 @@ function setupFilters() {
 }
 
 function setupPagination() {
-  const prevBtn = document.getElementById('prevPageBtn');
-  const nextBtn = document.getElementById('nextPageBtn');
-
-  prevBtn.addEventListener('click', () => {
+  document.getElementById('prevPageBtn').addEventListener('click', () => {
     if (currentPage > 1) {
       currentPage--;
       loadAuditLogs();
     }
   });
-
-  nextBtn.addEventListener('click', () => {
+  document.getElementById('nextPageBtn').addEventListener('click', () => {
     if (currentPage < totalPages) {
       currentPage++;
       loadAuditLogs();
@@ -180,4 +172,3 @@ function updatePaginationUI(pagination) {
   document.getElementById('prevPageBtn').disabled = currentPage <= 1;
   document.getElementById('nextPageBtn').disabled = currentPage >= totalPages;
 }
-
