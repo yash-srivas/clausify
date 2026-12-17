@@ -1,0 +1,114 @@
+/* Clausify Design Tokens — Light & Dark */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/Inter-Variable.woff2') format('woff2');
+}
+
+:root {
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type scale */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-hero: 48px;
+  --leading-body: 1.5;
+  --leading-heading: 1.2;
+  --tracking-heading: -0.015em;
+
+  /* Spacing (8px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-24: 96px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-full: 9999px; /* status dots only */
+
+  /* Colors — Light */
+  --bg: #FFFFFF;
+  --surface: #FAFAFA;
+  --surface-elevated: #FFFFFF;
+  --border: #E5E7EB;
+  --border-strong: #8A92A0;
+
+  --text: #111827;
+  --text-muted: #5B6270;
+  --text-faint: #9CA3AF; /* placeholders and disabled states only */
+
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-btn: #4F46E5;
+  --accent-btn-hover: #4338CA;
+  --accent-subtle: #EEF2FF;
+  --accent-fg: #FFFFFF;
+
+  --sev-high: #DC2626;
+  --sev-med: #B45309;
+  --sev-low: #15803D;
+
+  --status-ok: #15803D;
+  --status-warn: #B45309;
+  --status-down: #DC2626;
+
+  --diff-del-bg: #FEF2F2;
+  --diff-del-text: #991B1B;
+  --diff-add-bg: #F0FDF4;
+  --diff-add-text: #166534;
+
+  --shadow-popover: 0 4px 16px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.04);
+  --backdrop: rgba(17, 24, 39, 0.4);
+  --transition: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  --nav-height: 56px;
+  --container-max: 1200px;
+}
+
+html[data-mode="dark"] {
+  --bg: #0B0B0F;
+  --surface: #111116;
+  --surface-elevated: #16161D;
+  --border: #23232B;
+  --border-strong: #626272;
+
+  --text: #EDEDF0;
+  --text-muted: #9A9AA5;
+  --text-faint: #6E6E7A; /* placeholders and disabled states only */
+
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-btn: #4F46E5;
+  --accent-btn-hover: #4338CA;
+  --accent-subtle: rgba(129, 140, 248, 0.14);
+  --accent-fg: #FFFFFF;
+
+  --sev-high: #F87171;
+  --sev-med: #FBBF24;
+  --sev-low: #4ADE80;
+
+  --status-ok: #4ADE80;
+  --status-warn: #FBBF24;
+  --status-down: #F87171;
+
+  --diff-del-bg: rgba(248, 113, 113, 0.14);
+  --diff-del-text: #FCA5A5;
+  --diff-add-bg: rgba(74, 222, 128, 0.14);
+  --diff-add-text: #86EFAC;
+
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --backdrop: rgba(0, 0, 0, 0.65);
+}

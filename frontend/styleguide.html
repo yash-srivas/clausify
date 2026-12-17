@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clausify Styleguide (v2)</title>
+  <script src="/assets/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/ui.css">
+</head>
+<body data-shell="v2">
+  <!-- Admin App Navbar Preview -->
+  <header class="site-nav">
+    <div class="site-nav-inner">
+      <div class="nav-left">
+        <a class="nav-brand" href="/">Clausify</a>
+        <nav class="nav-links" aria-label="Primary">
+          <a class="nav-link is-active" href="/associate/dashboard.html">Matters</a>
+          <a class="nav-link" href="/partner/approvals.html">Approvals</a>
+          <a class="nav-link" href="/partner/templates.html">Playbooks</a>
+          <div class="dropdown">
+            <button type="button" class="nav-link" data-dropdown-toggle>Admin &#9662;</button>
+            <div class="dropdown-menu dropdown-menu-left" role="menu">
+              <a class="dropdown-item" href="/admin/analytics.html" role="menuitem">Analytics</a>
+              <a class="dropdown-item" href="/admin/users.html" role="menuitem">Users</a>
+              <a class="dropdown-item" href="/admin/audit.html" role="menuitem">Audit trail</a>
+            </div>
+          </div>
+        </nav>
+      </div>
+      <div class="nav-actions nav-actions-desktop">
+        <button type="button" class="btn btn-ghost btn-sm" id="sgModeBtn">Toggle mode</button>
+        <div class="dropdown">
+          <button type="button" class="user-menu-trigger" data-dropdown-toggle>
+            <span>Alex Morgan</span>
+            <span class="user-role-text">Admin</span>
+            <span>&#9662;</span>
+          </button>
+          <div class="dropdown-menu" role="menu">
+            <div class="dropdown-label">Theme</div>
+            <button type="button" class="dropdown-item" data-set-mode="light" role="menuitem">Light</button>
+            <button type="button" class="dropdown-item" data-set-mode="dark" role="menuitem">Dark</button>
+            <button type="button" class="dropdown-item" data-set-mode="system" role="menuitem">System</button>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item" href="/demo.html" role="menuitem">Sandbox</a>
+            <button type="button" class="dropdown-item dropdown-item-danger" role="menuitem">Sign out</button>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="nav-toggle" id="navMobileToggle" aria-label="Menu" aria-expanded="false">&#9776;</button>
+    </div>
+    <div class="nav-mobile" id="navMobileMenu">
+      <a class="nav-link" href="/associate/dashboard.html">Matters</a>
+      <a class="nav-link" href="/partner/approvals.html">Approvals</a>
+      <a class="nav-link" href="/partner/templates.html">Playbooks</a>
+      <a class="nav-link" href="/admin/analytics.html">Analytics</a>
+      <a class="nav-link" href="/admin/users.html">Users</a>
+      <a class="nav-link" href="/admin/audit.html">Audit trail</a>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <div class="breadcrumb"><a href="/">Home</a> <span>/</span> <span class="breadcrumb-current">Styleguide</span></div>
+        <h1 class="page-title">Design primitives</h1>
+        <p class="page-desc">Minimalist v2 tokens, typography, controls, and layout shells.</p>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary" data-modal-open="sgDrawer">Open drawer</button>
+        <button type="button" class="btn btn-primary" data-modal-open="sgModal">Open modal</button>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat"><span class="stat-label">Contracts processed</span><span class="stat-value">42</span><span class="stat-sub">Last 30 days</span></div>
+      <div class="stat"><span class="stat-label">Average risk</span><span class="stat-value">61</span><span class="stat-sub">Medium band</span></div>
+      <div class="stat"><span class="stat-label">Most common issue</span><span class="stat-value">Liability</span><span class="stat-sub">18 findings</span></div>
+      <div class="stat"><span class="stat-label">AI usage</span><span class="stat-value">128k</span><span class="stat-sub">Tokens</span></div>
+    </div>
+
+    <section style="margin-top:32px; display:flex; flex-direction:column; gap:24px;">
+      <div class="card">
+        <h2 class="h2" style="margin-bottom:16px;">Buttons &amp; Status</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px;">
+          <button type="button" class="btn btn-primary">Primary</button>
+          <button type="button" class="btn btn-secondary">Secondary</button>
+          <button type="button" class="btn btn-ghost">Ghost</button>
+          <button type="button" class="btn btn-danger">Danger</button>
+          <button type="button" class="btn btn-danger-solid">Danger solid</button>
+          <button type="button" class="btn btn-primary btn-sm">Small</button>
+          <button type="button" class="btn btn-primary btn-lg">Large</button>
+          <button type="button" class="btn btn-primary is-loading" disabled><span class="spinner"></span>Loading</button>
+          <button type="button" class="btn btn-secondary" disabled>Disabled</button>
+          <a href="#" class="link">Text link</a>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:16px;">
+          <span class="status-text"><span class="dot dot-high"></span>High risk</span>
+          <span class="status-text"><span class="dot dot-med"></span>Medium risk</span>
+          <span class="status-text"><span class="dot dot-low"></span>Low / Approved</span>
+          <span class="status-text"><span class="dot dot-ok"></span>Online</span>
+          <span class="status-text"><span class="dot dot-warn"></span>Degraded</span>
+          <span class="status-text"><span class="dot dot-down"></span>Offline</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="h2" style="margin-bottom:16px;">Form Controls &amp; Progress</h2>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px;">
+          <div class="field">
+            <label class="field-label" for="sgInput">Email</label>
+            <input id="sgInput" class="input" type="email" placeholder="name@company.com">
+            <span class="field-hint">Work email address.</span>
+          </div>
+          <div class="field">
+            <label class="field-label" for="sgSelect">Playbook</label>
+            <select id="sgSelect" class="select">
+              <option>Standard Commercial Playbook</option>
+              <option>Strict Enterprise SaaS</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="sgTextarea">Notes</label>
+            <textarea id="sgTextarea" class="textarea" placeholder="Add review notes..."></textarea>
+          </div>
+        </div>
+        <div style="margin-top:16px;">
+          <div class="progress"><div class="progress-bar" style="width:65%;"></div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="tabs" data-tabs style="margin-bottom:16px;">
+          <button type="button" class="tab is-active" aria-selected="true" aria-controls="sgTab1">All <span class="tab-count">12</span></button>
+          <button type="button" class="tab" aria-selected="false" aria-controls="sgTab2">In review <span class="tab-count">4</span></button>
+          <button type="button" class="tab" aria-selected="false" aria-controls="sgTab3">Approved <span class="tab-count">8</span></button>
+        </div>
+        <div id="sgTab1">
+          <div style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div class="segmented" data-tabs>
+              <button type="button" class="segmented-btn is-active">All</button>
+              <button type="button" class="segmented-btn">High</button>
+              <button type="button" class="segmented-btn">Med</button>
+              <button type="button" class="segmented-btn">Low</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="sgToastBtn">Show toast</button>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th>Matter</th><th>Playbook</th><th>Status</th><th class="table-num">Risk</th><th class="table-actions">Action</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><div>Acme MSA 2026</div><div class="text-xs text-muted">acme-msa.pdf</div></td>
+                  <td>Standard Commercial</td>
+                  <td><span class="status-text"><span class="dot dot-warn"></span>Escalated</span></td>
+                  <td class="table-num"><span class="status-text" style="justify-content:flex-end;">78 <span class="dot dot-high"></span></span></td>
+                  <td class="table-actions"><a href="#" class="link">Open</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div id="sgTab2" hidden><div class="empty-state">No matters currently in review.</div></div>
+        <div id="sgTab3" hidden><div class="skeleton skeleton-row" style="width:60%;"></div><div class="skeleton skeleton-row" style="width:40%;"></div></div>
+      </div>
+
+      <div class="accordion" data-single="true">
+        <div class="accordion-item">
+          <button type="button" class="accordion-trigger" aria-expanded="false" aria-controls="sgAcc1">
+            <span>Limitation of liability</span>
+            <span class="accordion-chevron">&#9662;</span>
+          </button>
+          <div class="accordion-panel" id="sgAcc1" hidden>
+            <p><span class="redline-del">Unlimited liability</span> <span class="redline-add">Capped at 12 months of fees</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Clausify provides automated analysis to support legal review. It is not legal advice.</span>
+      <div class="site-footer-links"><a href="/">Platform</a><a href="/demo.html">Sandbox</a></div>
+    </div>
+  </footer>
+
+  <div id="sgModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sgModalTitle" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sgModalTitle">Confirm action</h2>
+        <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body"><p class="text-muted">Modal body with focus trap and Escape support.</p></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+        <button type="button" class="btn btn-primary" data-modal-close>Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sgDrawer" class="modal-backdrop is-drawer" role="dialog" aria-modal="true" aria-labelledby="sgDrawerTitle" aria-hidden="true">
+    <div class="drawer">
+      <div class="modal-header">
+        <h2 class="modal-title" id="sgDrawerTitle">Details drawer</h2>
+        <button type="button" class="modal-close" data-drawer-close aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body"><pre class="mono text-xs">{ "status": "ok" }</pre></div>
+    </div>
+  </div>
+
+  <script src="/assets/js/ui.js"></script>
+  <script src="/assets/js/pages/styleguide.js"></script>
+</body>
+</html>

@@ -57,5 +57,6 @@ scratch/
 .clausify-guide-demo/
 .clausify-witness/
 ClausifyBackups/
+qa/shots/
 *.pem
 *.dump
