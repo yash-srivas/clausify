@@ -1,7 +1,6 @@
 /**
- * Associate Dashboard Page Controller
+ * Associate Dashboard (Matters) Page Controller
  */
-
 import { api } from '../api.js';
 import { requireAuth, renderNavbar, getToken } from '../auth.js';
 import { showToast } from '../toast.js';
@@ -12,6 +11,8 @@ let searchQuery = '';
 let pollInterval = null;
 let selectedFiles = [];
 const activeEventSources = new Map();
+
+const esc = (s) => (window.UI ? window.UI.escapeHtml(s) : String(s ?? ''));
 
 document.addEventListener('DOMContentLoaded', async () => {
   const user = requireAuth(['associate', 'partner', 'admin']);
@@ -25,8 +26,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await loadTemplates();
   await loadContracts();
-
-  // Safety fallback polling (low frequency 15s instead of aggressive 3s polling)
   startSafetyPolling();
 });
 
@@ -34,6 +33,7 @@ function setupUploadZone() {
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('fileInput');
   const browseBtn = document.getElementById('browseBtn');
+  const dropzoneHint = document.getElementById('dropzoneHint');
   const selectedFileName = document.getElementById('selectedFileName');
   const startUploadBtn = document.getElementById('startUploadBtn');
   const uploadForm = document.getElementById('uploadForm');
@@ -49,14 +49,14 @@ function setupUploadZone() {
   ['dragenter', 'dragover'].forEach((eventName) => {
     dropzone.addEventListener(eventName, (e) => {
       e.preventDefault();
-      dropzone.classList.add('bg-primary-subtle', 'border-primary');
+      dropzone.style.borderColor = 'var(--accent)';
     });
   });
 
   ['dragleave', 'drop'].forEach((eventName) => {
     dropzone.addEventListener(eventName, (e) => {
       e.preventDefault();
-      dropzone.classList.remove('bg-primary-subtle', 'border-primary');
+      dropzone.style.borderColor = 'var(--border-strong)';
     });
   });
 
@@ -72,12 +72,12 @@ function setupUploadZone() {
     );
 
     if (validPdfs.length === 0) {
-      showToast('Please select valid PDF file(s).', 'danger');
+      showToast('Select valid PDF files.', 'error');
       return;
     }
 
     if (validPdfs.length > 10) {
-      showToast('Maximum 10 contracts can be uploaded in one batch.', 'warning');
+      showToast('Maximum 10 contracts per batch.', 'info');
       selectedFiles = validPdfs.slice(0, 10);
     } else {
       selectedFiles = validPdfs;
@@ -85,26 +85,27 @@ function setupUploadZone() {
 
     if (selectedFiles.length === 1) {
       const f = selectedFiles[0];
-      selectedFileName.textContent = `Selected: ${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)`;
+      selectedFileName.textContent = `${f.name} (${(f.size / (1024 * 1024)).toFixed(2)} MB)`;
     } else {
-      selectedFileName.textContent = `Selected: ${selectedFiles.length} contracts for batch analysis`;
+      selectedFileName.textContent = `${selectedFiles.length} PDFs selected`;
     }
 
-    selectedFileName.classList.remove('d-none');
+    if (dropzoneHint) dropzoneHint.classList.add('hidden');
+    selectedFileName.classList.remove('hidden');
     startUploadBtn.disabled = false;
   }
 
   uploadForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!selectedFiles || selectedFiles.length === 0) {
-      showToast('Please select at least one PDF file first.', 'warning');
+      showToast('Select at least one PDF file.', 'info');
       return;
     }
 
     const templateSelect = document.getElementById('templateSelect');
     const templateId = templateSelect.value;
     if (!templateId) {
-      showToast('Please select a benchmark safe template.', 'warning');
+      showToast('Select a playbook.', 'info');
       return;
     }
 
@@ -113,53 +114,47 @@ function setupUploadZone() {
     const statusMsg = document.getElementById('uploadStatusMessage');
 
     startUploadBtn.disabled = true;
-    uploadSpinner.classList.remove('d-none');
-    uploadBtnText.textContent = selectedFiles.length > 1 ? 'Uploading Batch...' : 'Uploading & Ingesting...';
-    statusMsg.innerHTML = '<span class="text-primary"><i class="bi bi-gear-wide-connected me-1 spin-icon"></i> Initiating document analysis pipeline...</span>';
+    uploadSpinner.classList.remove('hidden');
+    uploadBtnText.textContent = selectedFiles.length > 1 ? 'Uploading batch...' : 'Uploading...';
+    statusMsg.textContent = 'Starting analysis...';
 
     try {
       if (selectedFiles.length === 1) {
-        // Single upload
         const titleInput = document.getElementById('contractTitleInput');
         const title = titleInput.value.trim() || selectedFiles[0].name.replace(/\.[^/.]+$/, '');
-
         const formData = new FormData();
         formData.append('file', selectedFiles[0]);
         formData.append('title', title);
         formData.append('template_id', templateId);
 
         await api.upload('/contracts', formData);
-        showToast('Contract uploaded and analysis initiated successfully!', 'success');
+        showToast('Contract uploaded and queued for analysis.', 'success');
       } else {
-        // Batch upload
         const formData = new FormData();
-        selectedFiles.forEach((file) => {
-          formData.append('files', file);
-        });
+        selectedFiles.forEach((file) => formData.append('files', file));
         formData.append('template_id', templateId);
 
         const batchRes = await api.upload('/contracts/batch', formData);
-        showToast(`Batch queued: ${batchRes.succeeded} documents queued, ${batchRes.failed} skipped.`, 'info');
+        showToast(`Queued ${batchRes.succeeded} documents (${batchRes.failed} skipped).`, 'info');
       }
 
-      // Reset form
       selectedFiles = [];
       fileInput.value = '';
       const titleInput = document.getElementById('contractTitleInput');
       if (titleInput) titleInput.value = '';
-      selectedFileName.classList.add('d-none');
-      statusMsg.innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i> Analysis in progress. Live updates streaming below.</span>';
-      uploadSpinner.classList.add('d-none');
-      uploadBtnText.textContent = 'Upload & Run AI Risk Analysis';
+      selectedFileName.classList.add('hidden');
+      if (dropzoneHint) dropzoneHint.classList.remove('hidden');
+      statusMsg.textContent = '';
+      uploadSpinner.classList.add('hidden');
+      uploadBtnText.textContent = 'Run analysis';
 
-      // Reload contracts
       await loadContracts();
     } catch (err) {
-      showToast(err.message || 'Failed to upload contract.', 'danger');
-      statusMsg.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i> ${err.message}</span>`;
+      showToast(err.message || 'Upload failed.', 'error');
+      statusMsg.textContent = err.message || 'Upload failed.';
       startUploadBtn.disabled = false;
-      uploadSpinner.classList.add('d-none');
-      uploadBtnText.textContent = 'Upload & Run AI Risk Analysis';
+      uploadSpinner.classList.add('hidden');
+      uploadBtnText.textContent = 'Run analysis';
     }
   });
 }
@@ -169,7 +164,7 @@ async function loadTemplates() {
   try {
     const res = await api.get('/templates', { status: 'active' });
     const seen = new Set();
-    const templates = (Array.isArray(res) ? res : (res.templates || [])).filter(template => {
+    const templates = (Array.isArray(res) ? res : (res.templates || [])).filter((template) => {
       if (template.status !== 'active') return false;
       if (!template.selection_fingerprint) return true;
       const key = JSON.stringify([template.organization_id, template.name, template.version, template.selection_fingerprint]);
@@ -177,17 +172,20 @@ async function loadTemplates() {
       seen.add(key);
       return true;
     });
-    if (!templates || templates.length === 0) {
-      select.innerHTML = '<option value="">No active templates found</option>';
+
+    if (!templates.length) {
+      select.innerHTML = '<option value="">No active playbooks</option>';
       return;
     }
 
-    select.replaceChildren(new Option('Choose a benchmark playbook', ''), ...templates.map(t =>
-      new Option(`${t.name} — v${t.version} · ${t.clause_count ?? 0} clauses`, t.id)));
+    select.replaceChildren(
+      new Option('Choose a playbook', ''),
+      ...templates.map((t) => new Option(`${t.name} (v${t.version})`, t.id))
+    );
     if (templates.length === 1) select.value = templates[0].id;
   } catch (err) {
-    select.innerHTML = '<option value="">Failed to load templates</option>';
-    showToast('Failed to load benchmark templates: ' + err.message, 'danger');
+    select.innerHTML = '<option value="">Failed to load playbooks</option>';
+    showToast('Failed to load playbooks: ' + err.message, 'error');
   }
 }
 
@@ -198,7 +196,7 @@ async function loadContracts() {
     renderContractsTable();
     syncProgressStreams();
   } catch (err) {
-    showToast('Failed to fetch contracts: ' + err.message, 'danger');
+    showToast('Failed to load matters: ' + err.message, 'error');
   }
 }
 
@@ -206,24 +204,19 @@ function syncProgressStreams() {
   const inFlightContracts = contractsList.filter(
     (c) => c.status === 'uploaded' || c.status === 'processing'
   );
-
   const inFlightIds = new Set(inFlightContracts.map((c) => c.id));
 
-  // Close completed streams
   for (const [id, es] of activeEventSources.entries()) {
     if (!inFlightIds.has(id)) {
       es.close();
       activeEventSources.delete(id);
     }
   }
-
-  // Subscribe to newly in-flight contracts
   inFlightContracts.forEach((c) => trackContractProgress(c.id));
 }
 
 function trackContractProgress(contractId) {
   if (activeEventSources.has(contractId)) return;
-
   const token = getToken() || api.getToken();
   if (!token) return;
 
@@ -238,16 +231,15 @@ function trackContractProgress(contractId) {
       if (data.stage === 'COMPLETED' || data.stage === 'FAILED') {
         es.close();
         activeEventSources.delete(contractId);
-
         if (data.stage === 'COMPLETED') {
-          showToast(`Analysis completed (Risk Score: ${data.details?.overall_risk_score ?? data.overall_risk_score ?? 'Evaluated'})`, 'success');
+          showToast('Analysis complete.', 'success');
         } else {
-          showToast(`Analysis failed: ${data.message}`, 'danger');
+          showToast(`Analysis failed: ${data.message || 'Unknown error'}`, 'error');
         }
         loadContracts();
       }
     } catch (err) {
-      console.error('[SSE Progress Parse Error]', err);
+      console.error('[Progress parse error]', err);
     }
   });
 
@@ -262,13 +254,11 @@ function updateRowProgress(data) {
   if (!cell) return;
   if (data.stage === 'COMPLETED' || data.stage === 'FAILED') return;
 
+  const pct = Math.max(0, Math.min(100, Number(data.progress) || 0));
   cell.innerHTML = `
-    <div class="d-flex flex-column gap-1">
-      <span class="clay-badge clay-badge-processing">
-        <span class="spinner-border spinner-border-sm" style="width: 0.75rem; height: 0.75rem;" role="status"></span>
-        ${data.stage} (${data.progress}%)
-      </span>
-      <span class="text-muted text-truncate" style="font-size: 0.72rem; max-width: 150px;" title="${data.message || ''}">${data.message || ''}</span>
+    <div style="min-width:140px; display:flex; flex-direction:column; gap:4px;">
+      <span class="status-text text-xs"><span class="dot dot-warn"></span>Analyzing ${pct}%</span>
+      <div class="progress"><div class="progress-bar" style="width:${pct}%;"></div></div>
     </div>
   `;
 }
@@ -277,8 +267,8 @@ function setupFilterTabs() {
   const tabs = document.querySelectorAll('.filter-tab');
   tabs.forEach((tab) => {
     tab.addEventListener('click', () => {
-      tabs.forEach((t) => t.classList.remove('active'));
-      tab.classList.add('active');
+      tabs.forEach((t) => t.classList.remove('is-active', 'active'));
+      tab.classList.add('is-active');
       activeFilter = tab.getAttribute('data-filter');
       renderContractsTable();
     });
@@ -295,15 +285,12 @@ function setupSearch() {
 
 function renderContractsTable() {
   const tbody = document.getElementById('contractsTableBody');
-
   let filtered = contractsList;
 
-  // Filter by tab
   if (activeFilter !== 'all') {
     filtered = filtered.filter((c) => c.status === activeFilter);
   }
 
-  // Filter by search
   if (searchQuery) {
     filtered = filtered.filter(
       (c) =>
@@ -315,10 +302,7 @@ function renderContractsTable() {
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" class="text-center py-4 text-muted">
-          <i class="bi bi-inbox fs-4 d-block mb-1"></i>
-          No contracts found matching the criteria.
-        </td>
+        <td colspan="7"><div class="empty-state">No matters match your filter.</div></td>
       </tr>
     `;
     return;
@@ -326,97 +310,65 @@ function renderContractsTable() {
 
   tbody.innerHTML = filtered
     .map((c) => {
-      // Risk Badge / Score
-      let riskHtml = '<span class="text-muted small fw-medium">Pending...</span>';
+      let riskHtml = '<span class="text-muted">—</span>';
       if (c.overall_risk_score !== null && c.overall_risk_score !== undefined) {
-        let badgeClass = 'badge-risk-low';
-        let band = 'LOW RISK';
-        if (c.overall_risk_score >= 67) {
-          badgeClass = 'badge-risk-high';
-          band = 'HIGH RISK';
-        } else if (c.overall_risk_score >= 34) {
-          badgeClass = 'badge-risk-medium';
-          band = 'MEDIUM RISK';
-        }
-        riskHtml = `
-          <div class="d-flex align-items-center gap-2 text-nowrap">
-            <span class="badge ${badgeClass} px-3 py-1 fs-6">${c.overall_risk_score}</span>
-            <span class="small fw-bold text-secondary text-nowrap">${band}</span>
-          </div>
-        `;
+        const dotClass = c.overall_risk_score >= 67 ? 'dot-high' : (c.overall_risk_score >= 34 ? 'dot-med' : 'dot-low');
+        riskHtml = `<span class="status-text" style="justify-content:flex-end; font-variant-numeric:tabular-nums;">${c.overall_risk_score} <span class="dot ${dotClass}" aria-hidden="true"></span></span>`;
       }
 
-      // Status Badge
-      let statusBadge = '';
+      let statusHtml = '';
       switch (c.status) {
         case 'uploaded':
         case 'processing':
-          statusBadge = `
-            <span class="clay-badge clay-badge-processing">
-              <span class="spinner-border spinner-border-sm" style="width: 0.75rem; height: 0.75rem;" role="status"></span>
-              ANALYZING
-            </span>
-          `;
+          statusHtml = '<span class="status-text"><span class="dot dot-warn"></span>Analyzing</span>';
           break;
         case 'analyzed':
         case 'in_review':
-          statusBadge = '<span class="clay-badge clay-badge-in-review"><i class="bi bi-clock-history"></i> IN REVIEW</span>';
+          statusHtml = '<span class="status-text"><span class="dot"></span>In review</span>';
           break;
         case 'escalated':
-          statusBadge = '<span class="clay-badge clay-badge-escalated"><i class="bi bi-exclamation-octagon"></i> ESCALATED</span>';
+          statusHtml = '<span class="status-text"><span class="dot dot-warn"></span>Escalated</span>';
           break;
         case 'approved':
-          statusBadge = '<span class="clay-badge clay-badge-approved"><i class="bi bi-check-circle-fill"></i> APPROVED</span>';
+          statusHtml = '<span class="status-text"><span class="dot dot-ok"></span>Approved</span>';
           break;
         case 'rejected':
-          statusBadge = '<span class="clay-badge clay-badge-rejected"><i class="bi bi-x-circle-fill"></i> REJECTED</span>';
+          statusHtml = '<span class="status-text"><span class="dot dot-down"></span>Rejected</span>';
           break;
         case 'failed':
-          statusBadge = `<span class="clay-badge clay-badge-escalated" title="${c.failure_reason || 'Analysis failed'}"><i class="bi bi-exclamation-triangle"></i> FAILED</span>`;
+          statusHtml = `<span class="status-text" title="${esc(c.failure_reason || 'Analysis failed')}"><span class="dot dot-down"></span>Failed</span>`;
           break;
         default:
-          statusBadge = `<span class="clay-badge bg-secondary-subtle">${c.status}</span>`;
+          statusHtml = `<span class="status-text"><span class="dot"></span>${esc(c.status)}</span>`;
       }
 
-      const dateStr = c.created_at ? new Date(c.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '--';
+      const dateStr = c.created_at ? new Date(c.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '—';
       const changesRequested = c.changes_requested === true;
       const reviewLink = `/associate/review.html?id=${encodeURIComponent(c.id)}${changesRequested ? '#partnerFeedback' : ''}`;
 
       return `
-        <tr data-contract-id="${c.id}">
+        <tr data-contract-id="${esc(c.id)}">
           <td>
-            <div class="fw-bold text-dark fs-6 mb-1">${c.title || c.original_filename}</div>
-            <div class="text-muted small text-truncate d-flex align-items-center gap-1" style="max-width: 280px;">
-              <i class="bi bi-file-earmark-pdf text-danger fs-6"></i>
-              <span>${c.original_filename}</span>
-            </div>
+            <div style="font-weight:500;">${esc(c.title || c.original_filename)}</div>
+            <div class="text-xs text-muted">${esc(c.original_filename)}</div>
           </td>
-          <td>
-            <span class="badge bg-white text-secondary border px-2 py-1 fw-semibold shadow-xs">
-              <i class="bi bi-bookmark-check text-primary me-1"></i>${c.template_name || 'Standard Safe Template'}
-            </span>
+          <td class="text-muted">${esc(c.template_name || 'Standard playbook')}</td>
+          <td id="status-cell-${esc(c.id)}">
+            ${statusHtml}
+            ${changesRequested ? '<div class="text-xs sev-med-text" style="margin-top:2px;">Changes requested</div>' : ''}
           </td>
-          <td id="status-cell-${c.id}">${statusBadge}${changesRequested ? '<span class="d-block small fw-semibold text-warning-emphasis mt-1">Changes requested</span>' : ''}</td>
-          <td>${riskHtml}</td>
-          <td><span class="badge bg-light text-secondary border px-2 py-1">${c.page_count || 1} pgs</span></td>
-          <td class="small text-muted fw-medium">${dateStr}</td>
-          <td class="text-end">
-            <div class="d-flex justify-content-end align-items-center gap-2">
-              <a href="${reviewLink}" class="btn btn-primary btn-sm px-3 py-1 shadow-sm d-inline-flex align-items-center gap-1" title="Open Review Workspace">
-                <i class="bi bi-search"></i>
-                <span>${changesRequested ? 'View feedback' : 'Review'}</span>
-              </a>
-              ${['analyzed', 'in_review', 'failed'].includes(c.status) ? `<button class="btn btn-outline-secondary btn-sm reanalyze-btn p-1 px-2" data-id="${c.id}" title="Re-run AI Analysis">
-                <i class="bi bi-arrow-repeat"></i>
-              </button>` : ''}
-            </div>
+          <td class="table-num">${riskHtml}</td>
+          <td class="table-num text-muted">${c.page_count || 1}</td>
+          <td class="text-muted" style="white-space:nowrap;">${dateStr}</td>
+          <td class="table-actions">
+            <a href="${reviewLink}" class="link">${changesRequested ? 'View feedback' : 'Open'}</a>
+            ${['analyzed', 'in_review', 'failed'].includes(c.status) ? `<button type="button" class="btn btn-ghost btn-sm reanalyze-btn" data-id="${esc(c.id)}" style="margin-left:8px;">Re-run</button>` : ''}
           </td>
         </tr>
       `;
     })
     .join('');
 
-  // Attach reanalyze buttons
   document.querySelectorAll('.reanalyze-btn').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
@@ -424,10 +376,10 @@ function renderContractsTable() {
       btn.disabled = true;
       try {
         await api.post(`/contracts/${contractId}/reanalyze`);
-        showToast('Analysis restarted for contract.', 'info');
+        showToast('Analysis restarted.', 'info');
         await loadContracts();
       } catch (err) {
-        showToast('Failed to restart analysis: ' + err.message, 'danger');
+        showToast('Failed to restart analysis: ' + err.message, 'error');
       } finally {
         btn.disabled = false;
       }
@@ -437,7 +389,6 @@ function renderContractsTable() {
 
 function startSafetyPolling() {
   if (pollInterval) clearInterval(pollInterval);
-  // Low-frequency safety poll (15s) in case SSE is blocked by an aggressive client proxy
   pollInterval = setInterval(async () => {
     const hasProcessing = contractsList.some((c) => c.status === 'uploaded' || c.status === 'processing');
     if (hasProcessing && activeEventSources.size === 0) {
