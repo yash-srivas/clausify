@@ -147,12 +147,12 @@ function renderClausesAccordion(existingClauses) {
         </button>
         <div class="accordion-panel" id="${panelId}" ${index === 0 ? '' : 'hidden'} style="display:flex; flex-direction:column; gap:12px;">
           <div class="field">
-            <label class="field-label">Clause title</label>
-            <input type="text" class="input input-sm clause-title-input" data-type="${esc(std.type)}" value="${esc(titleVal)}">
+            <label class="field-label" for="clause-title-${index}">Clause title</label>
+            <input type="text" id="clause-title-${index}" class="input input-sm clause-title-input" data-type="${esc(std.type)}" value="${esc(titleVal)}">
           </div>
           <div class="field">
-            <label class="field-label">Standard clause text</label>
-            <textarea class="textarea clause-text-input" data-type="${esc(std.type)}" rows="4" placeholder="Enter standard clause language...">${esc(textVal)}</textarea>
+            <label class="field-label" for="clause-text-${index}">Standard clause text</label>
+            <textarea id="clause-text-${index}" class="textarea clause-text-input" data-type="${esc(std.type)}" rows="4" placeholder="Enter standard clause language...">${esc(textVal)}</textarea>
           </div>
         </div>
       </div>

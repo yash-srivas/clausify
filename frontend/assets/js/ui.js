@@ -248,6 +248,13 @@
         closeAllDropdowns(menu);
         menu.classList.toggle('is-open', willOpen);
         trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (willOpen && trigger.closest('.table-wrap')) {
+          var rect = trigger.getBoundingClientRect();
+          menu.style.position = 'fixed';
+          menu.style.top = (rect.bottom + 4) + 'px';
+          menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+          menu.style.left = 'auto';
+        }
         if (willOpen) {
           var firstItem = menu.querySelector('.dropdown-item:not([disabled])');
           if (firstItem) firstItem.focus();

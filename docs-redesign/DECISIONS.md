@@ -23,3 +23,11 @@ Replaces `bootstrap.Modal`, `bootstrap.Dropdown`, `bootstrap.Collapse`, `bootstr
 - `UI.chartTheme()`: Reads active light/dark CSS variables for Chart.js.
 - `UI.escapeHtml(str)`: Escapes HTML special characters.
 - `UI.errorBoundary(errMsg)`: Global fallback UI with Reload button on uncaught fatal errors.
+
+## 4. Phase 3–5 Judgment Calls
+- **Self-Hosted Chart.js:** Downloaded `chart.umd.min.js` (v4.4.3) to `frontend/assets/vendor/chart.min.js` instead of loading from `cdn.jsdelivr.net` to satisfy the no-CDN rule.
+- **Table Dropdown Positioning:** In `ui.js`, dropdown menus inside `.table-wrap` use `position: fixed` anchored via `getBoundingClientRect()` so `overflow-x: auto` on mobile/narrow viewports never clips the `...` action menu on `admin/users.html`.
+- **Sandbox (`demo.html`) Aliases & Custom Text:** Aliased `data_protection` -> `data_privacy`, `intellectual_property` -> `ip_ownership`, and `auto_renewal` -> `termination` so legacy query parameters work cleanly. Editing `#clauseInput` away from the preset displays an inline notice (`"Custom text isn't analyzed in the sandbox. Sign in to analyze your own contracts."`) rather than simulating a fake client-side analyzer.
+- **Styleguide Removal:** Removed `frontend/styleguide.html` and `frontend/assets/js/pages/styleguide.js` during Phase 5 cleanup after verifying all primitives.
+- **Escalated Approvals Modal:** Did not hand-insert an escalated contract into PostgreSQL (per hard safety rule). `partner/approvals.html` and `#decisionModal` were verified via Playwright for load, layout, and 0 console errors; live OTP signing flow remains unchanged in `reviewSigning.js`.
+
