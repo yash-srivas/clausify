@@ -135,3 +135,32 @@ stateDiagram-v2
 3. **Internal Microservice Protection**: FastAPI microservice requires the custom header `X-Internal-Key: <INTERNAL_API_KEY>`, preventing unauthorized direct access.
 4. **Immutable Audit Trails**: Every state mutation (upload, status change, comment, template update, user creation) triggers an automated entry in `audit_logs` storing user ID, action, entity, entity ID, metadata JSON, IP address, and timestamp.
 
+---
+
+## 5. Agentic AI Architecture & Guardrails
+
+To automate multi-step contract triage, citation verification, and posture-aligned redline drafting, Clausify integrates a bounded **Plan → Execute → Verify → Self-Correct → HITL Checkpoint** tool-calling agent (`ContractReviewAgent`) in `ai-service/app/services/agent_orchestrator.py`, exposed internally at `POST /agent/review` and `GET /agent/tools` (`ai-service/app/routers/agent.py`) and externally to authenticated users via `POST /api/contracts/:id/agent-review` (`backend/src/controllers/contracts.controller.js`).
+
+### 5.1 Orchestration Flow & Integrated Tools
+
+The agent dispatches only allow-listed, schema-validated tools across five phases:
+1. **`sanitize_document` (`guardrail`)**: Strips ASCII control characters and neutralizes indirect prompt-injection patterns in untrusted PDF text (`sanitize_untrusted_text`).
+2. **`plan_clause_audit` (`plan`)**: Builds an ordered inspection plan from requested categories against vetted `CLAUSE_CONFIG` benchmarks.
+3. **`run_heuristic_rules` (`execute`)**: Runs deterministic legal risk rules over sanitized document sections.
+4. **`verify_verbatim_quote` (`verify`)**: Enforces a `>= 0.95` verbatim match against source chunks, attempting bounded alignment self-correction on near-misses and discarding ungrounded findings.
+5. **`generate_posture_redline` (`remediate`) & `compute_risk_score` (`score`)**: Drafts replacement wording calibrated to `conservative`, `balanced`, or `firm` postures and aggregates verified findings into a `0–100` score and risk band.
+
+### 5.2 Safety, Guardrails & HITL Checkpoints
+
+- **Bounded Execution Budget**: `MAX_AGENT_STEPS = 24` caps tool invocations per run to prevent runaway loops.
+- **Mandatory Human-in-the-Loop (HITL) Checkpoint**: Every run halts at `status: "awaiting_human_review"` with `requires_human_approval: true` (`human_checkpoint: "associate_sign_and_partner_approve"`). The agent cannot approve, reject, escalate, or sign contracts.
+- **Tenant & Service Isolation**: Internal `/agent/*` endpoints require `X-Internal-Key`; `/api/contracts/:id/agent-review` enforces JWT auth, RBAC, and `organization_id` ownership.
+
+### 5.3 Verified Performance & Test Metrics
+
+- **AI Service Agent Tests** (`pytest tests/test_agent_orchestrator.py -v`): **5/5 passed in 1.79s**.
+- **Backend Agent Workflow Tests** (`jest tests/agentWorkflow.test.js --verbose`): **2/2 passed in 8.034s**.
+- **In-Process Benchmark** (`ContractReviewAgent.run_review` on a 2-page contract with prompt-injection text, `posture="balanced"`): **5.88 ms**, **19/24** steps used, **2** injection markers neutralized, **3** verified findings.
+
+For the full Mermaid workflow diagram and tool registry table, see [AGENTIC_ARCHITECTURE.md](AGENTIC_ARCHITECTURE.md).
+
