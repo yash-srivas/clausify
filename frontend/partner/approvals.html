@@ -3,215 +3,133 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Partner Approvals Queue | Legal Risk Analyzer</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="/assets/css/app.css?v=2.1">
-  <link rel="stylesheet" href="/assets/css/themes.css?v=2.1">
-  <script>
-    (function() {
-      var t = new URLSearchParams(window.location.search).get('theme') || localStorage.getItem('app_theme') || 'claymorphism';
-      var m = new URLSearchParams(window.location.search).get('mode') || localStorage.getItem('app_mode') || 'light';
-      document.documentElement.setAttribute('data-theme', t);
-      document.documentElement.setAttribute('data-mode', m);
-      document.documentElement.setAttribute('data-bs-theme', m);
-      localStorage.setItem('app_theme', t);
-      localStorage.setItem('app_mode', m);
-    })();
-  </script>
+  <title>Approvals — Clausify</title>
+  <script src="/assets/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/ui.css">
 </head>
-<body class="d-flex flex-column min-vh-100">
-  <!-- Dynamic Floating Navbar -->
+<body data-shell="v2">
   <div id="navbarPlaceholder"></div>
 
-  <!-- Operational Header -->
-  <div class="operational-subnav py-2 px-3 px-xl-4 shadow-2xs">
-    <div class="container-fluid px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <div class="d-flex align-items-center gap-3">
-        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 text-uppercase fw-semibold" style="font-size: 0.7rem;">
-          <i class="bi bi-gavel me-1"></i> Partner Sign-Off Authority
-        </span>
-        <span class="small text-muted d-none d-md-inline">&bull;</span>
-        <span class="small text-secondary d-none d-md-inline">
-          <i class="bi bi-shield-lock text-success me-1"></i> LexStratum Governance & Decision Trail
-        </span>
+  <main class="container page-main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Approvals</h1>
+        <p class="page-desc">Review escalated agreements and record partner decisions.</p>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <a href="/partner/templates.html" class="btn btn-xs btn-outline-secondary rounded-pill px-2.5 py-1 small" style="font-size: 0.75rem;">
-          <i class="bi bi-bookmark-check me-1"></i> Benchmark Playbooks
-        </a>
-      </div>
-    </div>
-  </div>
-
-  <!-- Main Content -->
-  <main class="main-content container-fluid px-4 py-4 max-w-7xl">
-    <!-- Header Hero Card -->
-    <div class="clay-card p-4 mb-4 border">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div class="d-flex align-items-center gap-3">
-          <div class="p-2.5 rounded-circle bg-primary-subtle text-primary fs-4">
-            <i class="bi bi-shield-check"></i>
-          </div>
-          <div>
-            <h3 class="fw-bold text-slate-900 mb-1">Executive Partner Approvals Queue</h3>
-            <p class="text-secondary small mb-0">Review escalated contract deviations submitted by associates. Issue binding partner decisions, accept redlines, or request revisions.</p>
-          </div>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <button id="refreshQueueBtn" class="btn btn-outline-secondary btn-sm px-3 font-medium">
-            <i class="bi bi-arrow-clockwise me-1"></i>Refresh Queue
-          </button>
-        </div>
+      <div class="page-actions">
+        <button id="refreshQueueBtn" type="button" class="btn btn-ghost btn-sm">Refresh</button>
       </div>
     </div>
 
-    <!-- Approvals Table Card -->
-    <div class="clay-card p-4 border">
-      <!-- Filter Bar -->
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <div class="clay-filter-pills" id="approvalTabs">
-          <button class="clay-pill-btn active filter-pill" data-status="escalated">
-            Pending Escalations <span id="escalatedCount" class="badge bg-danger ms-1">0</span>
-          </button>
-          <button class="clay-pill-btn filter-pill" data-status="approved">Approved</button>
-          <button class="clay-pill-btn filter-pill" data-status="rejected">Rejected</button>
-          <button class="clay-pill-btn filter-pill" data-status="all">All Matters</button>
-        </div>
-      </div>
+    <div class="tabs" id="approvalTabs" style="margin-bottom:16px;">
+      <button type="button" class="tab is-active filter-pill" data-status="escalated">Pending <span id="escalatedCount" class="tab-count">0</span></button>
+      <button type="button" class="tab filter-pill" data-status="approved">Approved</button>
+      <button type="button" class="tab filter-pill" data-status="rejected">Rejected</button>
+      <button type="button" class="tab filter-pill" data-status="all">All</button>
+    </div>
 
-      <div class="table-responsive">
-        <table class="clay-table align-middle">
-          <thead class="bg-slate-50 border-bottom small text-muted text-uppercase">
-            <tr>
-              <th class="ps-3">Agreement Document</th>
-              <th>Benchmark Standard</th>
-              <th>Current Status</th>
-              <th>RAG Risk Score</th>
-              <th>Submitted By</th>
-              <th>Escalation Date</th>
-              <th class="text-end pe-3">Partner Decision</th>
-            </tr>
-          </thead>
-          <tbody id="approvalsTableBody">
-            <tr>
-              <td colspan="7" class="text-center py-5 text-muted">
-                <div class="spinner-border spinner-border-sm text-primary me-2"></div>
-                Loading escalated contracts...
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Agreement</th>
+            <th scope="col">Playbook</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="table-num">Risk</th>
+            <th scope="col">Submitted by</th>
+            <th scope="col">Escalated</th>
+            <th scope="col" class="table-actions">Review</th>
+          </tr>
+        </thead>
+        <tbody id="approvalsTableBody">
+          <tr>
+            <td colspan="7"><div class="skeleton skeleton-row" style="width:65%;"></div></td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </main>
 
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Clausify provides automated analysis to support legal review. It is not legal advice.</span>
+    </div>
+  </footer>
+
   <!-- Decision Modal -->
-  <div class="modal fade" id="decisionModal" tabindex="-1" aria-labelledby="decisionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header pb-2">
-          <div class="d-flex align-items-center gap-3">
-            <div class="clay-icon-sphere primary fs-4" style="width: 44px; height: 44px;">
-              <i class="bi bi-gavel"></i>
-            </div>
-            <div>
-              <h5 class="modal-title fw-bold hero-title mb-0" id="decisionModalLabel">Partner Contract Review</h5>
-              <div class="small text-muted" id="modalContractTitle">--</div>
-            </div>
-          </div>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+  <div id="decisionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="decisionModalLabel" aria-hidden="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="decisionModalLabel">Partner review</h2>
+          <div class="text-xs text-muted" id="modalContractTitle">--</div>
         </div>
-        <div class="modal-body py-3">
-          <!-- Quick stats row -->
-          <div class="row g-3 mb-4">
-            <div class="col-md-4">
-              <div class="clay-card-flat p-3 text-center">
-                <div class="small text-muted fw-bold mb-1">OVERALL RISK SCORE</div>
-                <div class="h3 fw-bold hero-title mb-0" id="modalRiskScore">--</div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="clay-card-flat p-3 text-center">
-                <div class="small text-muted fw-bold mb-1">HIGH RISK FLAGS</div>
-                <div class="h3 fw-bold text-danger mb-0" id="modalHighRiskCount">--</div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="clay-card-flat p-3 text-center">
-                <div class="small text-muted fw-bold mb-1">REVIEW RESULTS</div>
-                <div class="h3 fw-bold text-primary mb-0" id="modalTotalFindings">--</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Associate Attribution & Digital Signature Card -->
-          <div id="associateAttributionCard" class="alert alert-light border d-flex justify-content-between align-items-center gap-3 small mb-3" hidden>
-            <div class="d-flex flex-column gap-1 flex-grow-1">
-              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span class="fw-bold text-dark"><i class="bi bi-person-badge-fill text-primary me-1"></i>Signed by Associate: <span id="attrAssociateName">--</span> <span id="attrAssociateEmail" class="text-muted fw-normal"></span></span>
-                <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-patch-check-fill me-1"></i>ECDSA P-256 + SHA-256 Verified</span>
-              </div>
-              <div class="text-muted" id="attrChangesSummary">--</div>
-              <div class="text-muted" style="font-size: 0.75rem;">Key Fingerprint: <code id="attrKeyFingerprint">--</code> &middot; Signed at: <span id="attrSignedAt">--</span></div>
-            </div>
-            <a id="attrQrLink" href="#" target="_blank" class="text-center text-decoration-none flex-shrink-0" title="Scan or click to open Verification Certificate">
-              <img id="attrQrImage" src="" alt="Verification QR" width="96" height="96" class="border rounded bg-white p-1 d-block mx-auto">
-              <span class="d-block text-muted mt-1" style="font-size: 0.68rem;">Scan to Verify</span>
-            </a>
-          </div>
-
-          <!-- Findings Summary Accordion -->
-          <h6 class="fw-bold hero-title mb-2">Findings & Suggested Rewrites</h6>
-          <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
-            <p id="modalSigningStatus" class="small mb-0" role="status"></p>
-            <button type="button" id="verifySubmissionAgainBtn" class="btn btn-outline-secondary btn-sm flex-shrink-0" hidden>Verify again</button>
-          </div>
-          <div class="accordion mb-4" id="modalFindingsAccordion" style="max-height: 260px; overflow-y: auto;">
-            <div class="text-muted small p-2">Loading findings...</div>
-          </div>
-
-          <!-- Partner Decision Notes -->
-          <div class="mb-2">
-            <label for="partnerNoteInput" class="form-label small fw-bold text-secondary">Partner feedback and decision rationale</label>
-            <textarea class="form-control" id="partnerNoteInput" rows="3" maxlength="4000" placeholder="Add specific guidance or record your rationale"></textarea>
-            <div id="materialRiskPanel" class="alert alert-warning mt-3 mb-0" hidden>
-              <p id="materialRiskSummary" class="small mb-2"></p>
-              <label class="form-check-label"><input id="acknowledgeMaterialRisks" class="form-check-input me-1" type="checkbox">
-                I acknowledge these material findings and have recorded why I am approving this review.</label>
-            </div>
-          </div>
-          <p id="partnerFinalReportStatus" class="small mt-3 mb-0" role="status"></p>
+        <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:20px;">
+        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+          <div class="stat"><span class="stat-label">Risk score</span><span class="stat-value" id="modalRiskScore">--</span></div>
+          <div class="stat"><span class="stat-label">High severity</span><span class="stat-value" id="modalHighRiskCount">--</span></div>
+          <div class="stat"><span class="stat-label">Findings</span><span class="stat-value text-md" id="modalTotalFindings">--</span></div>
         </div>
-        
-        <div class="modal-footer d-flex flex-wrap justify-content-between align-items-center pt-2">
-          <div class="d-flex align-items-center gap-2">
-            <a id="openFullReviewBtn" href="#" class="btn btn-outline-primary btn-sm" target="_blank">
-              <i class="bi bi-box-arrow-up-right me-1"></i>Open Workspace
-            </a>
-            <button type="button" id="partnerExportReportBtn" class="btn btn-outline-secondary btn-sm">
-              <i class="bi bi-file-earmark-pdf me-1"></i>Download Final Report
-            </button>
-            <button type="button" id="partnerEvidenceBundleBtn" class="btn btn-outline-secondary btn-sm" hidden>Evidence Bundle</button>
+
+        <div id="associateAttributionCard" class="card-surface" style="display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px;" hidden>
+          <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+              <strong>Signed by <span id="attrAssociateName">--</span> <span id="attrAssociateEmail" class="text-muted" style="font-weight:400;"></span></strong>
+              <span id="attrVerifyBadge" class="status-text text-xs"><span class="dot"></span>Checking...</span>
+            </div>
+            <div class="text-xs text-muted" id="attrChangesSummary">--</div>
+            <div class="text-xs text-muted">Key: <code class="mono" id="attrKeyFingerprint">--</code> · Signed: <span id="attrSignedAt">--</span></div>
           </div>
-          <div class="d-flex gap-2">
-            <button type="button" id="approveBtn" class="btn btn-success fw-bold px-3">
-              <i class="bi bi-check2-circle me-1"></i>Approve Contract
-            </button>
-            <button type="button" id="requestChangesBtn" class="btn btn-warning text-dark fw-bold px-3">
-              <i class="bi bi-arrow-return-left me-1"></i>Request Changes
-            </button>
-            <button type="button" id="rejectBtn" class="btn btn-danger fw-bold px-3">
-              <i class="bi bi-x-circle me-1"></i>Reject
-            </button>
+          <a id="attrQrLink" href="#" target="_blank" style="text-align:center; flex-shrink:0;" title="Open verification page">
+            <img id="attrQrImage" src="" alt="Verification QR" width="80" height="80" style="border:1px solid var(--border); border-radius:var(--radius-sm); background:#FFFFFF; padding:4px;">
+          </a>
+        </div>
+
+        <div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <h3 class="h3">Findings</h3>
+            <button type="button" id="verifySubmissionAgainBtn" class="btn btn-ghost btn-sm" hidden>Verify again</button>
           </div>
+          <p id="modalSigningStatus" class="text-xs text-muted" style="margin-bottom:8px;" role="status">Checking...</p>
+          <div class="accordion" id="modalFindingsAccordion">
+            <div class="text-muted text-sm" style="padding:8px 0;">Loading findings...</div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="partnerNoteInput" class="field-label">Decision note</label>
+          <textarea class="textarea" id="partnerNoteInput" rows="3" maxlength="4000" placeholder="Record your rationale or requested revisions"></textarea>
+        </div>
+
+        <div id="materialRiskPanel" class="notice" style="flex-direction:column; align-items:flex-start; gap:8px;" hidden>
+          <p id="materialRiskSummary" class="text-xs text-muted"></p>
+          <label class="text-xs" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="acknowledgeMaterialRisks" type="checkbox">
+            <span>I acknowledge these material findings and have recorded my approval rationale.</span>
+          </label>
+        </div>
+
+        <p id="partnerFinalReportStatus" class="text-xs text-muted" role="status"></p>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a id="openFullReviewBtn" href="#" class="btn btn-ghost btn-sm" target="_blank">Open workspace</a>
+          <button type="button" id="partnerExportReportBtn" class="btn btn-ghost btn-sm">Final report</button>
+          <button type="button" id="partnerEvidenceBundleBtn" class="btn btn-ghost btn-sm" hidden>Evidence</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" id="rejectBtn" class="btn btn-danger btn-sm">Reject</button>
+          <button type="button" id="requestChangesBtn" class="btn btn-secondary btn-sm">Request revisions</button>
+          <button type="button" id="approveBtn" class="btn btn-primary btn-sm">Approve</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script type="module" src="/assets/js/themeSwitcher.js?v=2.1"></script>
-  <script type="module" src="/assets/js/pages/partnerApprovals.js?v=2.1"></script>
+  <script src="/assets/js/ui.js"></script>
+  <script type="module" src="/assets/js/pages/partnerApprovals.js?v=3.0"></script>
 </body>
 </html>
