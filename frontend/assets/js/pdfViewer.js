@@ -31,8 +31,8 @@ export class PdfViewer {
    */
   async loadDocument(source) {
     this.container.innerHTML = `
-      <div class="empty-state">
-        <span class="spinner" aria-hidden="true"></span>
+      <div class="d-flex justify-content-center align-items-center py-5 text-muted">
+        <div class="spinner-border text-primary me-2" role="status"></div>
         <span>Rendering document pages...</span>
       </div>
     `;
@@ -59,7 +59,8 @@ export class PdfViewer {
     } catch (err) {
       console.error('[PdfViewer] Error loading PDF:', err.message, err.stack);
       this.container.innerHTML = `
-        <div class="notice notice-error">
+        <div class="alert alert-danger m-3">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>
           Failed to load PDF document: ${err.message}
         </div>
       `;
@@ -76,7 +77,7 @@ export class PdfViewer {
 
     // Page wrapper
     const pageWrapper = document.createElement('div');
-    pageWrapper.className = 'pdf-page-container';
+    pageWrapper.className = 'pdf-page-container mb-4 position-relative shadow-sm mx-auto bg-white';
     pageWrapper.id = `pdf-page-${pageNum}`;
     pageWrapper.setAttribute('data-page-number', pageNum);
     pageWrapper.style.width = `${viewport.width}px`;

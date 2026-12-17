@@ -1,83 +1,1069 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clausify — Contract Review &amp; Redline Workspace</title>
-  <script src="/assets/js/theme-init.js"></script>
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/ui.css">
+  <title>Clausify — Contract Risk &amp; Redline Workspace</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script>
+    (function () {
+      var m = localStorage.getItem('app_mode') || 'dark';
+      document.documentElement.setAttribute('data-mode', m);
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #08090A;
+      --text: #F7F8F8;
+      --text-secondary: #9CA3AF;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.1);
+      --accent: #6366F1;
+      --accent-text: #A5B4FC;
+      --surface-window: #101114;
+      --surface-titlebar: #14161A;
+      --row-hover: rgba(255, 255, 255, 0.03);
+      --numeral: rgba(255, 255, 255, 0.2);
+      --nav-bg: rgba(8, 9, 10, 0.72);
+      --btn-solid-bg: #F7F8F8;
+      --btn-solid-text: #08090A;
+      --btn-solid-hover: #E5E7EB;
+      --del-bg: rgba(239, 68, 68, 0.18);
+      --del-text: #FCA5A5;
+      --ins-bg: rgba(34, 197, 94, 0.18);
+      --ins-text: #86EFAC;
+      --risk-bg: rgba(239, 68, 68, 0.16);
+      --risk-text: #FCA5A5;
+      --window-shadow: 0 32px 80px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      --fade-mask: linear-gradient(to bottom, rgba(8, 9, 10, 0) 58%, #08090A 100%);
+      --hero-grad: linear-gradient(135deg, #F7F8F8 0%, #A5B4FC 100%);
+    }
+
+    html[data-mode="light"] {
+      --bg: #FAFAFA;
+      --text: #0A0A0B;
+      --text-secondary: #4B5563;
+      --border: rgba(10, 10, 11, 0.08);
+      --border-strong: rgba(10, 10, 11, 0.12);
+      --accent: #6366F1;
+      --accent-text: #4F46E5;
+      --surface-window: #FFFFFF;
+      --surface-titlebar: #F4F4F5;
+      --row-hover: rgba(10, 10, 11, 0.03);
+      --numeral: rgba(10, 10, 11, 0.2);
+      --nav-bg: rgba(250, 250, 250, 0.78);
+      --btn-solid-bg: #0A0A0B;
+      --btn-solid-text: #FAFAFA;
+      --btn-solid-hover: #27272A;
+      --del-bg: rgba(239, 68, 68, 0.14);
+      --del-text: #B91C1C;
+      --ins-bg: rgba(34, 197, 94, 0.16);
+      --ins-text: #15803D;
+      --risk-bg: rgba(239, 68, 68, 0.12);
+      --risk-text: #B91C1C;
+      --window-shadow: 0 32px 80px -24px rgba(10, 10, 11, 0.18);
+      --fade-mask: linear-gradient(to bottom, rgba(250, 250, 250, 0) 62%, #FAFAFA 100%);
+      --hero-grad: linear-gradient(135deg, #0A0A0B 0%, #6366F1 100%);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a,
+    button {
+      transition: all 150ms ease;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* 1. Nav */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--nav-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .site-nav.is-scrolled {
+      background: var(--nav-bg);
+      border-bottom-color: var(--border-strong);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+
+    .nav-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      color: var(--text);
+      background: var(--row-hover);
+      border-color: var(--border);
+    }
+
+    .nav-signin {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-signin:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--btn-solid-bg);
+      color: var(--btn-solid-text);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .nav-cta:hover {
+      background: var(--btn-solid-hover);
+    }
+
+    /* 2. Hero */
+    .hero {
+      padding: 40px 0 112px;
+      text-align: center;
+    }
+
+    .hero-h1 {
+      margin: 0 auto 18px;
+      font-size: 72px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .hero-h1-accent {
+      background: var(--hero-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      margin: 0 auto 28px;
+      max-width: 580px;
+      font-size: 19px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+
+    .btn-primary-solid {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 22px;
+      border-radius: 12px;
+      background: var(--btn-solid-bg);
+      color: var(--btn-solid-text);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .btn-primary-solid:hover {
+      background: var(--btn-solid-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    .btn-ghost:hover {
+      background: var(--row-hover);
+      border-color: var(--text-secondary);
+    }
+
+    /* Product Window */
+    .window-stage {
+      position: relative;
+      max-width: 1120px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .window-glow {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      left: 50%;
+      top: 40%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .product-window {
+      position: relative;
+      z-index: 1;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-window);
+      box-shadow: var(--window-shadow);
+      overflow: hidden;
+    }
+
+    .product-window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--fade-mask);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .window-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--surface-titlebar);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .window-dots {
+      display: inline-flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .window-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .window-filename {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .risk-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--risk-bg);
+      color: var(--risk-text);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .window-split {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+    }
+
+    /* Stylized PDF Page */
+    .pdf-pane {
+      padding: 28px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .pdf-sheet {
+      width: 100%;
+      background: #FFFFFF;
+      color: #1F2937;
+      border-radius: 8px;
+      padding: 24px 24px 36px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .pdf-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #6B7280;
+    }
+
+    .pdf-page-tag {
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #F3F4F6;
+      color: #374151;
+    }
+
+    .pdf-line {
+      height: 8px;
+      border-radius: 4px;
+      background: #E5E7EB;
+      margin-bottom: 10px;
+    }
+
+    .pdf-line.w-90 {
+      width: 90%;
+    }
+
+    .pdf-line.w-75 {
+      width: 75%;
+    }
+
+    .pdf-line.w-60 {
+      width: 60%;
+    }
+
+    .pdf-highlight-block {
+      margin: 18px 0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      border-left: 3px solid #F59E0B;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #111827;
+    }
+
+    /* Right Redline Panel */
+    .redline-pane {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+    }
+
+    .clause-heading {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .quote-box {
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .redline-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .redline-mono {
+      font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .redline-mono del {
+      position: relative;
+      background: var(--del-bg);
+      color: var(--del-text);
+      text-decoration: none;
+      padding: 0 4px;
+      border-radius: 4px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .redline-mono del::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 52%;
+      height: 1.5px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left center;
+      animation: drawStrike 550ms cubic-bezier(0.22, 1, 0.36, 1) 350ms forwards;
+    }
+
+    .redline-mono ins {
+      background: var(--ins-bg);
+      color: var(--ins-text);
+      text-decoration: none;
+      padding: 0 4px;
+      border-radius: 4px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      opacity: 0;
+      animation: fadeIns 450ms ease 900ms forwards;
+    }
+
+    @keyframes drawStrike {
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes fadeIns {
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* Sections */
+    .section {
+      padding: 140px 0 0;
+    }
+
+    .section-eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent-text);
+      margin-bottom: 14px;
+    }
+
+    .section-h2 {
+      margin: 0 0 56px;
+      font-size: 48px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    /* 3. How it works (Hairline rows, no cards, no icons) */
+    .hairline-list {
+      border-top: 1px solid var(--border);
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 1.2fr;
+      align-items: center;
+      gap: 24px;
+      padding: 32px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-num {
+      font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 64px;
+      font-weight: 500;
+      line-height: 1;
+      color: var(--numeral);
+      transition: color 150ms ease;
+    }
+
+    .step-title {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      transition: transform 150ms ease;
+    }
+
+    .step-desc {
+      font-size: 16px;
+      color: var(--text-secondary);
+      text-align: right;
+    }
+
+    .step-row:hover .step-num {
+      color: var(--accent);
+    }
+
+    .step-row:hover .step-title {
+      transform: translateX(8px);
+    }
+
+    /* 4. Workspaces (Hairline rows, full-width links) */
+    .workspace-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 36px;
+      align-items: center;
+      gap: 24px;
+      padding: 32px 16px;
+      margin: 0 -16px;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      border-radius: 8px;
+    }
+
+    .workspace-row:hover {
+      background: var(--row-hover);
+    }
+
+    .workspace-name {
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .workspace-desc {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    .workspace-arrow {
+      font-size: 22px;
+      color: var(--text-secondary);
+      justify-self: end;
+      transition: transform 150ms ease, color 150ms ease;
+    }
+
+    .workspace-row:hover .workspace-arrow {
+      transform: translateX(6px);
+      color: var(--text);
+    }
+
+    /* 5. Closing CTA + Footer */
+    .closing-cta {
+      padding: 140px 0;
+      text-align: center;
+    }
+
+    .closing-h2 {
+      margin: 0 auto 32px;
+      font-size: 56px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: var(--text);
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .footer-copy {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .footer-link {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .footer-link:hover {
+      color: var(--text);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+
+      .redline-mono del::after {
+        transform: scaleX(1) !important;
+      }
+
+      .redline-mono ins {
+        opacity: 1 !important;
+      }
+    }
+
+    /* Responsive (down to 360px) */
+    @media (max-width: 900px) {
+      .hero {
+        padding: 56px 0 80px;
+      }
+
+      .hero-h1 {
+        font-size: 56px;
+      }
+
+      .window-split {
+        grid-template-columns: 1fr;
+      }
+
+      .pdf-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section {
+        padding: 80px 0 0;
+      }
+
+      .closing-cta {
+        padding: 80px 0;
+      }
+
+      .section-h2 {
+        font-size: 36px;
+        margin-bottom: 36px;
+      }
+
+      .step-row {
+        grid-template-columns: 84px 1fr;
+        gap: 12px 16px;
+      }
+
+      .step-num {
+        font-size: 44px;
+      }
+
+      .step-desc {
+        grid-column: 2;
+        text-align: left;
+      }
+
+      .workspace-row {
+        grid-template-columns: 1fr 28px;
+        gap: 6px 16px;
+      }
+
+      .workspace-desc {
+        grid-column: 1;
+      }
+
+      .workspace-arrow {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+    }
+
+    @media (max-width: 575px) {
+      .hero-h1 {
+        font-size: 44px;
+      }
+
+      .hero-sub {
+        font-size: 17px;
+      }
+
+      .closing-h2 {
+        font-size: 38px;
+      }
+
+      .nav-signin {
+        display: none;
+      }
+
+      .pdf-pane,
+      .redline-pane {
+        padding: 18px;
+      }
+
+      .step-title {
+        font-size: 22px;
+      }
+
+      .workspace-name {
+        font-size: 26px;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
 </head>
-<body data-shell="v2" data-nav-key="public-platform">
-  <div id="navbarPlaceholder"></div>
 
-  <main class="container" style="padding-block:64px;">
-    <!-- Hero -->
-    <section style="max-width:680px; margin-bottom:48px;">
-      <h1 style="font-size:clamp(32px, 5vw, 48px); font-weight:600; line-height:1.15; letter-spacing:-0.02em; margin-bottom:16px;">
-        Contract review against your playbook.
-      </h1>
-      <p class="text-md text-muted" style="margin-bottom:24px;">
-        Upload commercial agreements, inspect page-linked findings, and prepare redlines for partner sign-off.
-      </p>
-      <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-        <a href="/associate/dashboard.html" class="btn btn-primary btn-lg">Launch workspace</a>
-        <a href="/demo.html" class="link">Try the sandbox</a>
+<body>
+  <!-- 1. Nav -->
+  <header class="site-nav" id="siteNav">
+    <div class="container nav-inner">
+      <a href="/" class="nav-brand">
+        <img src="/assets/img/logo.svg" alt="Clausify" width="26" height="26">
+        <span>Clausify</span>
+      </a>
+      <div class="nav-actions">
+        <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="Toggle color theme">
+          <svg id="themeIconSun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+        <a href="/login.html" class="nav-signin" id="navSignIn">Sign In</a>
+        <a href="/associate/dashboard.html" class="nav-cta" id="navWorkspaceBtn">Open Workspace</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. Hero -->
+    <section class="hero">
+      <div class="container">
+        <h1 class="hero-h1">
+          Spot contract risk.<br>
+          <span class="hero-h1-accent">Draft clean redlines.</span>
+        </h1>
+
+        <p class="hero-sub">
+          Playbook-driven clause analysis, side-by-side PDF redlining, and QR-verifiable partner approvals.
+        </p>
+
+        <div class="hero-actions">
+          <a href="/associate/dashboard.html" class="btn-primary-solid" id="heroPrimaryBtn">Open Workspace</a>
+          <a href="#how-it-works" class="btn-ghost">See how it works</a>
+        </div>
+
+        <!-- Product Window -->
+        <div class="window-stage">
+          <div class="window-glow" aria-hidden="true"></div>
+          <div class="product-window">
+            <div class="window-titlebar">
+              <div class="titlebar-left">
+                <div class="window-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <span class="window-filename">Master_Services_Agreement.pdf</span>
+              </div>
+              <span class="risk-badge">High risk</span>
+            </div>
+
+            <div class="window-split">
+              <!-- Left: Stylized PDF Page -->
+              <div class="pdf-pane">
+                <div class="pdf-sheet">
+                  <div class="pdf-sheet-head">
+                    <span>Master Services Agreement</span>
+                    <span class="pdf-page-tag">Page 4</span>
+                  </div>
+                  <div class="pdf-line w-90"></div>
+                  <div class="pdf-line w-75"></div>
+                  <div class="pdf-highlight-block">
+                    8.2 Limitation of Liability. Vendor total aggregate liability arising under this Agreement shall be
+                    wholly unlimited for any breach, claim, or damages.
+                  </div>
+                  <div class="pdf-line w-90"></div>
+                  <div class="pdf-line w-60"></div>
+                  <div class="pdf-line w-75"></div>
+                </div>
+              </div>
+
+              <!-- Right: Limitation of Liability Panel -->
+              <div class="redline-pane">
+                <div>
+                  <div class="panel-label">Clause Finding</div>
+                  <h2 class="clause-heading">Limitation of Liability</h2>
+                </div>
+
+                <div class="quote-box">
+                  "Vendor total aggregate liability arising under this Agreement shall be wholly unlimited for any
+                  breach..."
+                </div>
+
+                <div>
+                  <div class="redline-label">Suggested Redline</div>
+                  <p class="redline-mono">
+                    Vendor total aggregate liability <del>shall be wholly unlimited</del> <ins>shall not exceed fees
+                      paid in the preceding 12 months</ins>.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Flat bordered redline visual -->
-    <section class="card" style="margin-bottom:48px;" aria-label="Example redline">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; margin-bottom:16px; border-bottom:1px solid var(--border); flex-wrap:wrap;">
-        <span class="status-text" style="font-weight:500;"><span class="dot dot-high" aria-hidden="true"></span>Limitation of liability</span>
-        <span class="text-xs text-muted">Page 4 · Standard playbook</span>
+    <!-- 3. How it works -->
+    <section class="section" id="how-it-works">
+      <div class="container">
+        <div class="section-eyebrow">How it works</div>
+        <h2 class="section-h2">From upload to verified sign-off.</h2>
+
+        <div class="hairline-list">
+          <div class="step-row">
+            <span class="step-num">01</span>
+            <span class="step-title">Upload PDFs.</span>
+            <span class="step-desc">Match against a playbook.</span>
+          </div>
+          <div class="step-row">
+            <span class="step-num">02</span>
+            <span class="step-title">Flag risk.</span>
+            <span class="step-desc">Clause scores and exact quotes.</span>
+          </div>
+          <div class="step-row">
+            <span class="step-num">03</span>
+            <span class="step-title">Redline.</span>
+            <span class="step-desc">Edit diffs beside the PDF.</span>
+          </div>
+          <div class="step-row">
+            <span class="step-num">04</span>
+            <span class="step-title">Verify.</span>
+            <span class="step-desc">Partner sign-off and QR certificate.</span>
+          </div>
+        </div>
       </div>
-      <p class="text-sm" style="line-height:1.7;">
-        Vendor's aggregate liability under this Agreement shall
-        <del class="redline-del"><span class="sr-only">Deleted: </span>not exceed one hundred dollars ($100)</del>
-        <ins class="redline-add"><span class="sr-only">Inserted: </span>be capped at twelve (12) months of fees paid or payable prior to the claim</ins>,
-        except for indemnification obligations and breaches of confidentiality.
-      </p>
     </section>
 
-    <!-- 4-item plain feature list -->
-    <section style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:24px; padding-top:32px; border-top:1px solid var(--border);">
-      <div>
-        <h2 class="h3" style="margin-bottom:6px;">Playbook comparison</h2>
-        <p class="text-muted">Score agreements against one default playbook with 10 clauses or your own custom baselines.</p>
+    <!-- 4. Workspaces -->
+    <section class="section" id="workspaces">
+      <div class="container">
+        <div class="section-eyebrow">Workspaces</div>
+        <h2 class="section-h2">Pick your workspace.</h2>
+
+        <div class="hairline-list">
+          <a href="/associate/dashboard.html" class="workspace-row">
+            <span class="workspace-name">Associate</span>
+            <span class="workspace-desc">Matters &amp; Review — Upload agreements, edit redlines, and escalate.</span>
+            <span class="workspace-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a href="/partner/approvals.html" class="workspace-row">
+            <span class="workspace-name">Partner</span>
+            <span class="workspace-desc">Approvals &amp; Playbooks — Sign off escalations and govern playbooks.</span>
+            <span class="workspace-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a href="/admin/analytics.html" class="workspace-row">
+            <span class="workspace-name">Admin</span>
+            <span class="workspace-desc">Analytics &amp; Audit — Track portfolio risk, users, and audit logs.</span>
+            <span class="workspace-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
       </div>
-      <div>
-        <h2 class="h3" style="margin-bottom:6px;">Page-linked quotes</h2>
-        <p class="text-muted">Exact and fuzzy quote matching highlights the relevant span directly in the PDF viewer.</p>
-      </div>
-      <div>
-        <h2 class="h3" style="margin-bottom:6px;">Structured redlines</h2>
-        <p class="text-muted">Review word-level diffs, adjust clause tone, and record associate dispositions and comments.</p>
-      </div>
-      <div>
-        <h2 class="h3" style="margin-bottom:6px;">Partner sign-off</h2>
-        <p class="text-muted">Escalate matters for partner approval, revision requests, and exportable review reports.</p>
+    </section>
+
+    <!-- 5. Closing CTA -->
+    <section class="closing-cta">
+      <div class="container">
+        <h2 class="closing-h2">Stop missing risky clauses.</h2>
+        <a href="/associate/dashboard.html" class="btn-primary-solid" id="closingCtaBtn">Open Workspace</a>
       </div>
     </section>
   </main>
 
+  <!-- Footer -->
   <footer class="site-footer">
-    <div class="site-footer-inner">
-      <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-        <strong style="color:var(--text);">Clausify</strong>
-        <span>&copy; 2026 Clausify</span>
-        <span>Clausify provides automated analysis to support legal review. It is not legal advice.</span>
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <a href="/" class="nav-brand">
+          <img src="/assets/img/logo.svg" alt="Clausify" width="22" height="22">
+          <span>Clausify</span>
+        </a>
+        <span class="footer-copy">&copy; 2026 Clausify</span>
       </div>
-      <div class="site-footer-links">
-        <a href="/">Platform</a>
-        <a href="/solutions.html">Solutions</a>
-        <a href="/benchmarks.html">Standards</a>
-        <a href="/security.html">Trust</a>
-      </div>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="/associate/dashboard.html" class="footer-link">Matters</a>
+        <a href="/partner/approvals.html" class="footer-link">Approvals</a>
+        <a href="/partner/templates.html" class="footer-link">Playbooks</a>
+        <a href="/admin/analytics.html" class="footer-link">Analytics</a>
+        <a href="/verify.html" class="footer-link">Verify Certificate</a>
+        <a href="/login.html" class="footer-link">Sign In</a>
+      </nav>
     </div>
   </footer>
 
-  <script src="/assets/js/ui.js"></script>
-  <script type="module" src="/assets/js/pages/publicNav.js"></script>
+  <script type="module">
+    import { isLoggedIn, getUser, getDefaultRedirectForRole } from '/assets/js/auth.js';
+
+    // Nav scroll hairline
+    const siteNav = document.getElementById('siteNav');
+    const onScroll = () => {
+      if (window.scrollY > 8) {
+        siteNav.classList.add('is-scrolled');
+      } else {
+        siteNav.classList.remove('is-scrolled');
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // Theme toggle (syncs with app_mode used across the app)
+    const toggleBtn = document.getElementById('themeToggleBtn');
+    const sunIcon = document.getElementById('themeIconSun');
+    const moonIcon = document.getElementById('themeIconMoon');
+
+    function syncThemeIcon() {
+      const mode = document.documentElement.getAttribute('data-mode') || 'dark';
+      const isDark = mode === 'dark';
+      sunIcon.style.display = isDark ? 'block' : 'none';
+      moonIcon.style.display = isDark ? 'none' : 'block';
+      toggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    }
+    syncThemeIcon();
+
+    toggleBtn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-mode') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-mode', next);
+      localStorage.setItem('app_mode', next);
+      syncThemeIcon();
+    });
+
+    // Auth-aware workspace links
+    if (isLoggedIn()) {
+      const user = getUser();
+      const targetHref = getDefaultRedirectForRole(user?.role);
+      ['navWorkspaceBtn', 'heroPrimaryBtn', 'closingCtaBtn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.href = targetHref;
+          el.textContent = 'Go to My Workspace';
+        }
+      });
+    }
+  </script>
 </body>
+
 </html>

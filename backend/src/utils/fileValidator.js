@@ -20,13 +20,15 @@ const storage = multer.diskStorage({
 });
 
 function fileFilter(req, file, cb) {
-  // Check extension and mime
-  const isPdf =
+  // Require BOTH a valid PDF MIME type AND a .pdf file extension
+  const validMime =
     file.mimetype === 'application/pdf' ||
-    file.mimetype === 'application/x-pdf' ||
+    file.mimetype === 'application/x-pdf';
+  const validExt =
+    typeof file.originalname === 'string' &&
     file.originalname.toLowerCase().endsWith('.pdf');
 
-  if (!isPdf) {
+  if (!validMime || !validExt) {
     const err = new Error('Invalid file format. Only PDF files are supported.');
     err.status = 400;
     err.code = 'INVALID_FILE_TYPE';

@@ -20,7 +20,7 @@ router.get('/users', adminController.getUsers);
 router.post(
   '/users',
   [
-    body('name').trim().notEmpty().withMessage('Name is required'),
+    body('name').trim().notEmpty().withMessage('Name is required').custom(validate.rejectXss('Name')),
     body('email').isEmail().withMessage('Valid email is required'),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('role').isIn(['associate', 'partner', 'admin']).withMessage('Role must be associate, partner, or admin'),
@@ -34,7 +34,7 @@ router.put(
   '/users/:id',
   [
     param('id').matches(UUID_REGEX).withMessage('Valid user UUID is required'),
-    body('name').optional().trim().notEmpty().withMessage('Name cannot be empty'),
+    body('name').optional().trim().notEmpty().withMessage('Name cannot be empty').custom(validate.rejectXss('Name')),
     body('email').optional().isEmail().withMessage('Valid email is required'),
     body('role').optional().isIn(['associate', 'partner', 'admin']).withMessage('Role must be associate, partner, or admin'),
   ],
@@ -72,5 +72,10 @@ router.get('/audit-logs', adminController.getAuditLogs);
 
 // GET /api/admin/health
 router.get('/health', adminController.getHealth);
+
+// Demo Data Control Panel
+router.get('/demo-data/summary', adminController.getDemoDataSummary);
+router.post('/demo-data/seed', adminController.seedDemoData);
+router.post('/demo-data/clear', adminController.clearDemoData);
 
 module.exports = router;

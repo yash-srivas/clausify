@@ -7,17 +7,18 @@ const validate = require('../middleware/validate');
 
 const router = express.Router();
 
-// Stricter rate limiter for login route
+// Stricter rate limiter for login route (active in dev/demo & prod, skipped only in unit tests)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 500, // 500 attempts per window in local/dev
-  skip: () => process.env.NODE_ENV === 'test' || process.env.NODE_ENV !== 'production',
+  max: 10, // Block brute-force after 10 failed attempts per 15 min
+  skipSuccessfulRequests: true,
+  skip: () => process.env.NODE_ENV === 'test',
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     error: {
       code: 'TOO_MANY_REQUESTS',
-      message: 'Too many login attempts, please try again later',
+      message: 'Too many failed login attempts, please try again later',
     },
   },
 });

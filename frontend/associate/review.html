@@ -3,167 +3,138 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Workspace — Clausify</title>
-  <script src="/assets/js/theme-init.js"></script>
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/ui.css">
+  <title>Contract Review Workspace | Legal Risk Analyzer</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/assets/vendor/pdf_viewer.min.css">
+  <link rel="stylesheet" href="/assets/css/app.css?v=3.6">
+  <link rel="stylesheet" href="/assets/css/themes.css?v=3.6">
   <style>
-    .ws-topbar {
-      border-bottom: 1px solid var(--border);
-      background: var(--bg);
-      padding: 10px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+    .workspace-wrapper {
+      height: calc(100vh - 68px);
+      padding: 12px 16px 16px 16px;
     }
-    .ws-split {
-      display: grid;
-      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-      height: calc(100vh - 56px - 45px);
-      min-height: 520px;
-    }
-    .ws-pane {
+    .pdf-pane-card {
+      height: 100%;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      min-height: 0;
-      min-width: 0;
       overflow: hidden;
     }
-    .ws-pane-doc {
-      border-right: 1px solid var(--border);
-    }
-    .ws-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg);
-      flex-wrap: wrap;
-    }
-    .ws-pdf-scroll {
-      flex: 1 1 auto;
+    .pdf-scroll-area {
+      height: 100%;
       overflow-y: auto;
-      background: var(--surface);
+      background: #F1F5F9;
       padding: 20px 16px;
     }
-    .pdf-page-container {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: #FFFFFF;
-      margin: 0 auto 16px auto;
-      position: relative;
+    html[data-mode="dark"] .pdf-scroll-area {
+      background: #090D16 !important;
+    }
+    .findings-pane-card {
+      height: 100%;
+      min-height: 0;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
     }
-    .ws-findings-scroll {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      padding: 16px 20px;
-    }
-    .ws-findings-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg);
-    }
-    .ws-findings-footer {
-      padding: 12px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .ws-mobile-tabs {
-      display: none;
-      padding: 8px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg);
+    #partnerFeedback {
+      scroll-margin-top: 7rem;
     }
     #partnerFeedbackNote {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
-      max-height: 22vh;
+      max-height: 24vh;
       overflow-y: auto;
     }
-    @media (max-width: 991px) {
-      .ws-topbar { padding: 10px 16px; }
-      .ws-mobile-tabs { display: flex; }
-      .ws-split {
-        display: block;
-        height: auto;
-        min-height: 0;
-      }
-      .ws-pane-doc { border-right: 0; }
-      .ws-pane[data-mobile-hidden="true"] { display: none; }
-      .ws-pdf-scroll { min-height: 60vh; }
+    .pdf-page-container {
+      border-radius: 6px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
     }
   </style>
 </head>
-<body data-shell="v2">
+<body>
+  <!-- Dynamic Floating Navbar -->
   <div id="navbarPlaceholder"></div>
 
-  <div class="ws-topbar">
-    <div class="breadcrumb">
-      <a href="/associate/dashboard.html">Matters</a>
-      <span>/</span>
-      <span id="docTitle" class="breadcrumb-current">Loading...</span>
+  <!-- Workspace Container (Split Pane) -->
+  <div class="container-fluid workspace-wrapper">
+    <div class="row g-3 h-100">
+      
+      <!-- Left 58%: PDF Viewer Pane -->
+      <div class="col-12 col-lg-7 d-flex flex-column h-100">
+        <div class="pdf-pane-card">
+          <!-- PDF Toolbar -->
+          <div class="pdf-toolbar px-3 py-2 d-flex justify-content-between align-items-center" style="z-index: 20;">
+            <div class="d-flex align-items-center gap-2">
+              <a href="/associate/dashboard.html" class="btn btn-outline-secondary btn-sm px-2 py-1 rounded-pill" title="Back to Dashboard">
+                <i class="bi bi-arrow-left"></i>
+              </a>
+              <div>
+                <span id="docTitle" class="fw-bold hero-title text-truncate small d-inline-block align-middle" style="max-width: 280px;">Loading document...</span>
+                <span id="pageCountBadge" class="clay-badge clay-badge-processing ms-2">-- pages</span>
+              </div>
+            </div>
+
+            <div class="pdf-zoom-controls d-flex align-items-center gap-1 p-1 rounded-pill">
+              <button id="zoomOutBtn" class="btn btn-sm btn-link text-secondary p-1 px-2" title="Zoom Out">
+                <i class="bi bi-dash-lg"></i>
+              </button>
+              <span id="zoomLevel" class="small fw-bold hero-title px-1" style="min-width: 44px; text-align: center;">115%</span>
+              <button id="zoomInBtn" class="btn btn-sm btn-link text-secondary p-1 px-2" title="Zoom In">
+                <i class="bi bi-plus-lg"></i>
+              </button>
+              <button id="fitWidthBtn" class="btn btn-sm btn-link text-secondary p-1 px-2 border-start" title="Reset Zoom">
+                <i class="bi bi-arrows-angle-expand"></i>
+              </button>
+              <button id="exportReportBtn" class="btn btn-sm btn-outline-primary ms-2 px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1" disabled>
+                <i class="bi bi-file-earmark-pdf"></i>
+                <span class="d-none d-md-inline" style="font-size: 0.75rem;">Review report</span>
+              </button>
+              <button type="button" id="exportEvidenceBundleBtn" class="btn btn-sm btn-outline-secondary" hidden>Evidence Bundle</button>
+            </div>
+          </div>
+          <p id="finalReportStatus" class="small px-3 mb-1" role="status"></p>
+
+          <!-- Scrollable PDF Canvas Container -->
+          <div class="pdf-scroll-area flex-grow-1" id="pdfScrollContainer">
+            <div id="pdfViewerContainer" class="d-flex flex-column align-items-center"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 42%: Findings & Risk Panel Pane -->
+      <div class="col-12 col-lg-5 d-flex flex-column h-100">
+        <section id="partnerFeedback" class="alert alert-warning flex-shrink-0 mb-2" aria-labelledby="partnerFeedbackTitle" hidden>
+          <h2 id="partnerFeedbackTitle" class="h5 mb-1">Changes Requested by Partner</h2>
+          <p class="small mb-2"><strong id="partnerFeedbackAuthor"></strong> &middot; <time id="partnerFeedbackTime"></time></p>
+          <p class="small mb-2">Changes are required. Read the feedback below before editing or signing again.</p>
+          <div id="partnerFeedbackNote" class="mb-2" tabindex="0" aria-label="Partner feedback"></div>
+          <a href="#findingsPanelContainer" class="alert-link small">Go to review findings</a>
+        </section>
+        <div class="findings-pane-card" id="findingsPanelContainer">
+          <!-- Rendered by findingsPanel.js -->
+          <div class="d-flex justify-content-center align-items-center h-100 text-muted">
+            <div class="spinner-border text-primary me-2" role="status"></div>
+            <span>Loading risk findings...</span>
+          </div>
+        </div>
+      </div>
+
     </div>
-    <div class="text-xs text-muted" id="subnavPlaybookLabel"></div>
   </div>
 
-  <div class="ws-mobile-tabs">
-    <div class="segmented" id="wsMobileTabs">
-      <button type="button" class="segmented-btn is-active" data-ws-tab="doc">Document</button>
-      <button type="button" class="segmented-btn" data-ws-tab="findings">Findings</button>
-    </div>
-  </div>
-
-  <main class="ws-split" style="flex:1 1 auto;">
-    <!-- Left: Document PDF Viewer -->
-    <section class="ws-pane ws-pane-doc" id="wsDocPane" aria-label="Contract document">
-      <div class="ws-toolbar">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span id="pageCountBadge" class="text-xs text-muted">-- pages</span>
-        </div>
-        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-          <button id="zoomOutBtn" type="button" class="btn btn-ghost btn-sm" title="Zoom out" aria-label="Zoom out">-</button>
-          <span id="zoomLevel" class="text-xs mono" style="min-width:44px; text-align:center;">115%</span>
-          <button id="zoomInBtn" type="button" class="btn btn-ghost btn-sm" title="Zoom in" aria-label="Zoom in">+</button>
-          <button id="fitWidthBtn" type="button" class="btn btn-ghost btn-sm" title="Reset zoom">Reset</button>
-          <button id="exportReportBtn" type="button" class="btn btn-secondary btn-sm" disabled>Review report</button>
-          <button id="exportEvidenceBundleBtn" type="button" class="btn btn-ghost btn-sm" hidden>Evidence</button>
-        </div>
-      </div>
-      <p id="finalReportStatus" class="text-xs text-muted" style="padding:4px 16px 0;" role="status"></p>
-      <div class="ws-pdf-scroll" id="pdfScrollContainer">
-        <div id="pdfViewerContainer"></div>
-      </div>
-    </section>
-
-    <!-- Right: Findings & Review -->
-    <section class="ws-pane" id="wsFindingsPane" aria-label="Findings">
-      <section id="partnerFeedback" class="notice" style="margin:12px 20px 0; flex-direction:column; align-items:stretch; gap:6px;" aria-labelledby="partnerFeedbackTitle" hidden>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <strong id="partnerFeedbackTitle">Changes requested</strong>
-          <span class="text-xs text-muted"><span id="partnerFeedbackAuthor"></span> · <time id="partnerFeedbackTime"></time></span>
-        </div>
-        <div id="partnerFeedbackNote" class="text-sm text-muted" tabindex="0" aria-label="Partner feedback"></div>
-        <a href="#findingsPanelContainer" class="link text-xs">Go to findings</a>
-      </section>
-
-      <div id="findingsPanelContainer" class="ws-pane" style="flex:1 1 auto;">
-        <div class="empty-state"><span class="spinner" aria-hidden="true"></span><span>Loading findings...</span></div>
-      </div>
-    </section>
-  </main>
-
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous"></script>
   <script src="/assets/vendor/pdf.min.js"></script>
-  <script src="/assets/js/ui.js"></script>
-  <script type="module" src="/assets/js/pages/associateReview.js?v=3.0"></script>
+  <script type="module" src="/assets/js/themeSwitcher.js?v=3.6"></script>
+  <script type="module" src="/assets/js/pages/associateReview.js?v=partner-feedback"></script>
 </body>
 </html>

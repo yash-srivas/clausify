@@ -1,7 +1,9 @@
 /**
- * API Client - Central fetch wrapper injecting Authorization headers,
+ * API Client - Central fetch wrapper injecting JWT Authorization headers,
  * handling 401 redirects, JSON parsing, and unified error handling.
  */
+
+import { showToast } from './toast.js';
 
 const API_BASE = '/api';
 
@@ -110,13 +112,6 @@ export const api = {
   patch(endpoint, data = {}) {
     return request(endpoint, {
       method: 'PATCH',
-      body: JSON.stringify(data),
-    });
-  },
-
-  put(endpoint, data = {}) {
-    return request(endpoint, {
-      method: 'PUT',
       body: JSON.stringify(data),
     });
   },

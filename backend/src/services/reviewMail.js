@@ -18,6 +18,15 @@ function send(to, subject, text, messageId) {
           console.log(`\n[DEV MAIL / OTP] To: ${recipient} | Subject: ${mailSubject}\n${mailText}\n`);
         },
       };
+    } else if (['127.0.0.1', 'localhost'].includes(SMTP_HOST) && Number(SMTP_PORT) === 1025 && NODE_ENV !== 'production') {
+      const nodemailer = require('nodemailer');
+      const localTransport = nodemailer.createTransport({ host: SMTP_HOST, port: 1025, secure: false, ignoreTLS: true });
+      const fromAddr = SMTP_FROM || 'clausify@local.dev';
+      defaultRelay = {
+        async send(recipient, mailSubject, mailText, msgId) {
+          await localTransport.sendMail({ from: fromAddr, to: recipient, subject: mailSubject, text: mailText, ...(msgId ? { messageId: msgId } : {}) });
+        },
+      };
     } else {
       defaultRelay = createRelay({ host: SMTP_HOST, port: Number(SMTP_PORT || 587), user: SMTP_USER,
         password: SMTP_PASSWORD, from: SMTP_FROM });

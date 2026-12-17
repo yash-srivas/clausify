@@ -74,7 +74,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   setupZoomControls();
   setupReportExport(contractId);
-  setupMobileTabs();
 
   try {
     console.log('[Review] 1. Fetching contract metadata & findings...');
@@ -86,13 +85,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const findings = findingsRes.findings || [];
     console.log('[Review] 2. Findings received:', findings.length);
 
-    // Update Header Toolbar & Playbook label
+    // Update Header Toolbar
     document.getElementById('docTitle').textContent = contract.title || contract.original_filename;
     document.getElementById('pageCountBadge').textContent = `${contract.page_count || 1} pages`;
-    const playbookLabel = document.getElementById('subnavPlaybookLabel');
-    if (playbookLabel) {
-      playbookLabel.textContent = contract.analysis_context?.playbook?.name || contract.template_name || '';
-    }
 
     // Display the saved decision before enabling edits or signing controls.
     showPartnerFeedback(user, contract, contractRes.approvals);
@@ -120,31 +115,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('findingsPanelContainer');
     if (container) {
       container.innerHTML = `
-        <div class="empty-state">
-          <h2 class="h3">Workspace error</h2>
-          <p data-workspace-error class="text-muted"></p>
-          <a href="/associate/dashboard.html" class="btn btn-secondary btn-sm">Back to matters</a>
+        <div class="alert alert-danger m-3">
+          <h5><i class="bi bi-exclamation-triangle-fill me-2"></i>Workspace Error</h5>
+          <p data-workspace-error></p>
+          <a href="/associate/dashboard.html" class="btn btn-outline-danger btn-sm">Return to Dashboard</a>
         </div>
       `;
       container.querySelector('[data-workspace-error]').textContent = err.message;
     }
   }
 });
-
-function setupMobileTabs() {
-  const tabs = document.querySelectorAll('#wsMobileTabs [data-ws-tab]');
-  const docPane = document.getElementById('wsDocPane');
-  const findingsPane = document.getElementById('wsFindingsPane');
-  if (!tabs.length || !docPane || !findingsPane) return;
-
-  function setTab(name) {
-    tabs.forEach((t) => t.classList.toggle('is-active', t.getAttribute('data-ws-tab') === name));
-    docPane.setAttribute('data-mobile-hidden', name === 'doc' ? 'false' : 'true');
-    findingsPane.setAttribute('data-mobile-hidden', name === 'findings' ? 'false' : 'true');
-  }
-  setTab('doc');
-  tabs.forEach((t) => t.addEventListener('click', () => setTab(t.getAttribute('data-ws-tab'))));
-}
 
 function setupZoomControls() {
   const zoomInBtn = document.getElementById('zoomInBtn');

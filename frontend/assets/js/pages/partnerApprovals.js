@@ -1,6 +1,7 @@
 /**
  * Partner Approvals Queue Controller
  */
+
 import { api } from '../api.js';
 import { requireAuth, renderNavbar, getToken } from '../auth.js';
 import { showToast } from '../toast.js';
@@ -25,6 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   setupDecisionButtons();
 
   document.getElementById('refreshQueueBtn').addEventListener('click', () => loadContracts());
+
   await loadContracts();
 });
 
@@ -32,8 +34,8 @@ function setupFilterTabs() {
   const pills = document.querySelectorAll('.filter-pill');
   pills.forEach((pill) => {
     pill.addEventListener('click', () => {
-      pills.forEach((p) => p.classList.remove('is-active', 'active'));
-      pill.classList.add('is-active');
+      pills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
       activeStatusFilter = pill.getAttribute('data-status');
       renderTable();
     });
@@ -44,65 +46,91 @@ async function loadContracts() {
   try {
     const res = await api.get('/contracts');
     contracts = Array.isArray(res) ? res : (res.contracts || []);
+
     const escalated = contracts.filter((c) => c.status === 'escalated');
     document.getElementById('escalatedCount').textContent = escalated.length;
+
     renderTable();
   } catch (err) {
-    showToast('Failed to load approvals: ' + err.message, 'error');
+    showToast('Failed to load contracts: ' + err.message, 'danger');
   }
 }
 
 function renderTable() {
   const tbody = document.getElementById('approvalsTableBody');
+
   let filtered = contracts;
   if (activeStatusFilter !== 'all') {
     filtered = filtered.filter((c) => c.status === activeStatusFilter);
   }
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">No agreements in this queue.</div></td></tr>`;
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="text-center py-4 text-muted">
+          <i class="bi bi-inbox fs-4 d-block mb-1"></i>
+          No contracts found in '${activeStatusFilter}' queue.
+        </td>
+      </tr>
+    `;
     return;
   }
 
   tbody.innerHTML = filtered
     .map((c) => {
-      const dotClass =
-        c.overall_risk_score == null
-          ? ''
-          : c.overall_risk_score >= 67
-          ? 'dot-high'
-          : c.overall_risk_score >= 34
-          ? 'dot-med'
-          : 'dot-low';
+      let riskClass = 'badge-risk-low';
+      let band = c.overall_risk_score == null ? 'NOT SCORED' : 'LOW RISK';
+      if (c.overall_risk_score >= 67) {
+        riskClass = 'badge-risk-high';
+        band = 'HIGH RISK';
+      } else if (c.overall_risk_score >= 34) {
+        riskClass = 'badge-risk-medium';
+        band = 'MEDIUM RISK';
+      }
 
-      const statusHtml =
+      const statusBadge =
         c.status === 'escalated'
-          ? '<span class="status-text"><span class="dot dot-warn"></span>Escalated</span>'
+          ? '<span class="clay-badge clay-badge-escalated"><i class="bi bi-exclamation-octagon"></i> ESCALATED</span>'
           : c.status === 'approved'
-          ? '<span class="status-text"><span class="dot dot-ok"></span>Approved</span>'
+          ? '<span class="clay-badge clay-badge-approved"><i class="bi bi-check-circle-fill"></i> APPROVED</span>'
           : c.status === 'rejected'
-          ? '<span class="status-text"><span class="dot dot-down"></span>Rejected</span>'
-          : `<span class="status-text"><span class="dot"></span>${escapeHtml(c.status)}</span>`;
-
-      const dateStr = c.created_at
-        ? new Date(c.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
-        : '—';
+          ? '<span class="clay-badge clay-badge-rejected"><i class="bi bi-x-circle-fill"></i> REJECTED</span>'
+          : `<span class="clay-badge bg-secondary-subtle">${c.status}</span>`;
 
       return `
         <tr>
           <td>
-            <div style="font-weight:500;">${escapeHtml(c.title || c.original_filename)}</div>
-            <div class="text-xs text-muted">${escapeHtml(c.original_filename)}</div>
+            <div class="fw-bold text-dark fs-6 mb-1">${escapeHtml(c.title || c.original_filename)}</div>
+            <div class="text-muted small text-truncate d-flex align-items-center gap-1" style="max-width: 260px;">
+              <i class="bi bi-file-earmark-pdf text-danger"></i>
+              <span>${escapeHtml(c.original_filename)}</span>
+            </div>
           </td>
-          <td class="text-muted">${escapeHtml(c.template_name || 'Standard playbook')}</td>
-          <td>${statusHtml}</td>
-          <td class="table-num">
-            ${c.overall_risk_score != null ? `<span class="status-text" style="justify-content:flex-end; font-variant-numeric:tabular-nums;">${c.overall_risk_score} <span class="dot ${dotClass}"></span></span>` : '<span class="text-muted">—</span>'}
+          <td>
+            <span class="badge bg-white text-secondary border px-2 py-1 fw-semibold">
+              <i class="bi bi-bookmark-check text-primary me-1"></i>${escapeHtml(c.template_name || 'Standard Safe Template')}
+            </span>
           </td>
-          <td class="text-muted">${escapeHtml(c.uploader_name || 'Associate')}</td>
-          <td class="text-muted" style="white-space:nowrap;">${dateStr}</td>
-          <td class="table-actions">
-            <button type="button" class="link review-btn" data-id="${escapeHtml(c.id)}">${decisionRole === 'partner' && c.status === 'escalated' ? 'Review' : 'View'}</button>
+          <td>${statusBadge}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge ${riskClass} px-3 py-1 fs-6">${c.overall_risk_score !== null ? c.overall_risk_score : '--'}</span>
+              <span class="small fw-bold text-muted">${band}</span>
+            </div>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div class="rounded-circle bg-light border text-primary fw-bold d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.75rem;">
+                ${escapeHtml((c.uploader_name || 'A').charAt(0).toUpperCase())}
+              </div>
+              <span class="small fw-medium text-dark">${escapeHtml(c.uploader_name || 'Associate')}</span>
+            </div>
+          </td>
+          <td class="small text-muted fw-medium">${c.created_at ? new Date(c.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '--'}</td>
+          <td class="text-end">
+            <button class="btn btn-primary btn-sm px-3 py-1 shadow-sm review-btn" data-id="${c.id}">
+              <i class="bi bi-gavel me-1"></i>${decisionRole === 'partner' && c.status === 'escalated' ? 'Decide' : 'View'}
+            </button>
           </td>
         </tr>
       `;
@@ -110,7 +138,10 @@ function renderTable() {
     .join('');
 
   tbody.querySelectorAll('.review-btn').forEach((btn) => {
-    btn.addEventListener('click', () => openDecisionModal(btn.getAttribute('data-id')));
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      openDecisionModal(id);
+    });
   });
 }
 
@@ -121,9 +152,7 @@ async function openDecisionModal(contractId) {
   const selection = { id: contractId };
   activeContractForDecision = selection;
   setDecisionTarget(null);
-  document.getElementById('modalSigningStatus').textContent = 'Checking...';
-  const verifyBadge = document.getElementById('attrVerifyBadge');
-  if (verifyBadge) verifyBadge.innerHTML = '<span class="dot"></span>Checking...';
+  document.getElementById('modalSigningStatus').textContent = 'Checking submission evidence…';
   document.getElementById('partnerExportReportBtn').disabled = true;
   document.getElementById('partnerEvidenceBundleBtn').hidden = true;
   document.getElementById('partnerFinalReportStatus').textContent = '';
@@ -134,16 +163,18 @@ async function openDecisionModal(contractId) {
   if (attrCard) attrCard.hidden = true;
 
   document.getElementById('modalContractTitle').textContent = contract.title || contract.original_filename;
-  document.getElementById('modalRiskScore').textContent = contract.overall_risk_score == null ? '—' : `${contract.overall_risk_score}`;
-  document.getElementById('openFullReviewBtn').href = `/associate/review.html?id=${encodeURIComponent(contract.id)}`;
+  document.getElementById('modalRiskScore').textContent = contract.overall_risk_score == null ? 'Not scored' : `${contract.overall_risk_score}/100`;
+  document.getElementById('openFullReviewBtn').href = `/associate/review.html?id=${contract.id}`;
   document.getElementById('partnerNoteInput').value = '';
 
-  window.UI.modal.open('decisionModal');
+  const modalEl = document.getElementById('decisionModal');
+  const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+  modal.show();
 
   const accordion = document.getElementById('modalFindingsAccordion');
   document.getElementById('modalHighRiskCount').textContent = '—';
   document.getElementById('modalTotalFindings').textContent = '—';
-  accordion.innerHTML = '<div class="text-muted text-sm" style="padding:8px 0;">Loading findings...</div>';
+  accordion.innerHTML = '<div class="text-center py-3 text-muted"><div class="spinner-border spinner-border-sm me-2"></div>Loading findings summary...</div>';
 
   try {
     const res = await api.get(`/contracts/${contractId}/findings`);
@@ -152,62 +183,69 @@ async function openDecisionModal(contractId) {
     if (displayed?.id !== contractId || typeof displayed.review_revision !== 'string' || !Array.isArray(findings)) {
       throw new Error('The current review could not be verified');
     }
-
     document.getElementById('modalContractTitle').textContent = displayed.title || displayed.original_filename;
-    document.getElementById('modalRiskScore').textContent = displayed.overall_risk_score == null ? '—' : `${displayed.overall_risk_score}`;
+    document.getElementById('modalRiskScore').textContent = displayed.overall_risk_score == null
+      ? (displayed.analysis_context?.score_state === 'no_supported_risks' ? 'No scored risks' : 'Not scored') : `${displayed.overall_risk_score}/100`;
 
     const highCount = findings.filter((f) => f.risk_level === 'HIGH').length;
     document.getElementById('modalHighRiskCount').textContent = highCount;
-    const reviewItems = findings.filter((f) => f.analysis_evidence && f.risk_level == null).length;
-    const satisfactory = findings.filter((f) => f.analysis_evidence?.status === 'SATISFACTORY_REVIEW').length;
-    document.getElementById('modalTotalFindings').textContent = `${findings.length - reviewItems} scored${satisfactory ? ` · ${satisfactory} satisfactory` : ''}`;
+    const reviewItems = findings.filter(f => f.analysis_evidence && f.risk_level == null).length;
+    const satisfactory = findings.filter(f => f.analysis_evidence?.status === 'SATISFACTORY_REVIEW').length;
+    document.getElementById('modalTotalFindings').textContent = `${findings.length - reviewItems} scored${satisfactory ? ` · ${satisfactory} satisfactory` : ''}${reviewItems > satisfactory ? ` · ${reviewItems - satisfactory} other unscored` : ''}`;
 
     if (findings.length === 0) {
-      accordion.innerHTML = '<div class="text-muted text-sm" style="padding:8px 0;">No findings recorded.</div>';
+      accordion.innerHTML = '<div class="text-muted small p-2">No risk findings recorded.</div>';
       await verifyDisplayedSubmission(displayed, selection);
       return;
     }
 
     accordion.innerHTML = findings
       .map((f, i) => {
-        const dotClass = f.risk_level === 'HIGH' ? 'dot-high' : f.risk_level === 'MEDIUM' ? 'dot-med' : 'dot-low';
-        const loc =
-          f.page == null
-            ? 'No source located'
-            : `${f.analysis_evidence?.clause_number ? 'Clause ' + escapeHtml(f.analysis_evidence.clause_number) + ' · ' : ''}Page ${escapeHtml(f.page)}`;
+        const riskClass = f.risk_level === 'HIGH' ? 'badge-risk-high' : f.risk_level === 'MEDIUM' ? 'badge-risk-medium' : 'badge-risk-low';
         return `
-          <div class="accordion-item">
-            <button type="button" class="accordion-trigger" aria-expanded="false" aria-controls="dec-acc-${i}">
-              <span style="display:flex; align-items:center; gap:8px;">
-                <span class="dot ${dotClass}" aria-hidden="true"></span>
-                <span>${escapeHtml(formatClauseTitle(f.clause_type))}</span>
-              </span>
-              <span class="text-xs text-muted">${loc}</span>
-            </button>
-            <div class="accordion-panel" id="dec-acc-${i}" hidden style="font-size:13px; display:flex; flex-direction:column; gap:6px;">
-              <div><strong>Explanation:</strong> ${escapeHtml(f.reason || '')}</div>
-              ${f.associate_replacement != null ? `<div><strong>Associate replacement:</strong> ${escapeHtml(f.associate_replacement)}</div>` : ''}
-              <div><strong>Suggested rewrite:</strong> ${escapeHtml(f.suggested_rewrite || 'None')}</div>
+          <div class="accordion-item mb-1 border rounded">
+            <h2 class="accordion-header" id="heading-${i}">
+              <button class="accordion-button collapsed py-2 px-3 small" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-${i}">
+                <span class="badge ${f.risk_level ? riskClass : 'bg-light text-secondary'} me-2">${escapeHtml(f.risk_level || formatClauseTitle(f.analysis_evidence?.status?.toLowerCase()) || 'Not scored')}</span>
+                <strong class="me-2">${escapeHtml(formatClauseTitle(f.clause_type))}</strong>
+                <span class="text-muted small ms-auto me-2">${f.page == null ? 'No source located' : `${f.analysis_evidence?.clause_number ? 'Clause ' + escapeHtml(f.analysis_evidence.clause_number) + ' · ' : ''}${f.analysis_evidence?.source_segments?.length > 1 ? 'Pages ' + escapeHtml(f.analysis_evidence.source_segments[0].page) + '–' + escapeHtml(f.analysis_evidence.source_segments.at(-1).page) : 'Page ' + escapeHtml(f.page)}`}</span>
+              </button>
+            </h2>
+            <div id="collapse-${i}" class="accordion-collapse collapse" data-bs-parent="#modalFindingsAccordion">
+              <div class="accordion-body p-3 bg-light-subtle small">
+                ${f.analysis_evidence?.source_segments ? f.analysis_evidence.source_segments.map(segment =>
+                  `<div class="mb-2"><strong>Source excerpt · Page ${escapeHtml(segment.page)}:</strong> <span class="fst-italic text-muted" style="white-space: pre-wrap">${escapeHtml(segment.text)}</span></div>`).join('') :
+                  `<div class="mb-2"><strong>Source excerpt:</strong> <span class="fst-italic text-muted">${escapeHtml(f.text_span || 'No supporting excerpt recorded.')}</span></div>`}
+                <div class="mb-2"><strong>Review explanation:</strong> ${escapeHtml(f.reason)}</div>
+                ${f.analysis_evidence ? `<div class="mb-2"><strong>Provenance:</strong> ${escapeHtml(f.analysis_evidence.provider)} · ${escapeHtml(formatClauseTitle(f.analysis_evidence.method))} · ${escapeHtml(formatClauseTitle(f.analysis_evidence.confidence))}</div>` : ''}
+                ${f.associate_replacement != null ? `<div class="mb-2"><strong>Associate-edited replacement:</strong>
+                  <div class="text-primary" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(f.associate_replacement)}</div>
+                  ${f.associate_editor_name ? `<small class="text-muted">Edited by ${escapeHtml(f.associate_editor_name)}</small>` : ''}
+                </div>` : ''}
+                <div><strong>AI suggestion:</strong> <span class="text-primary" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(f.suggested_rewrite || 'No correction recorded.')}</span></div>
+                ${f.original_suggested_rewrite != null && f.original_suggested_rewrite !== f.suggested_rewrite
+                  ? `<div><strong>Original AI suggestion:</strong> <span style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(f.original_suggested_rewrite)}</span></div>` : ''}
+                ${f.analysis_evidence?.status === 'SATISFACTORY_REVIEW' ? '' : `<div><strong>Associate disposition:</strong> ${escapeHtml(f.status)}</div>`}
+                ${(f.comments || []).map(comment => `<p class="mt-2 mb-0"><strong>${escapeHtml(comment.user_name || 'Reviewer')}:</strong> ${escapeHtml(comment.body)}</p>`).join('')}
+              </div>
             </div>
           </div>
         `;
       })
       .join('');
-
-    window.UI.accordion.init(accordion);
     selection.findings = findings;
     await verifyDisplayedSubmission(displayed, selection);
   } catch (err) {
     if (activeContractForDecision !== selection) return;
     accordion.textContent = `Failed to load findings: ${err.message}`;
-    document.getElementById('modalSigningStatus').textContent = 'Verification unavailable.';
+    document.getElementById('modalSigningStatus').textContent = 'Submission verification unavailable.';
   }
 }
 
 const decisionActions = [
-  ['approveBtn', 'approve', 'Agreement approved.'],
-  ['rejectBtn', 'reject', 'Agreement rejected.'],
-  ['requestChangesBtn', 'request-changes', 'Revisions requested.'],
+  ['approveBtn', 'approve', 'Contract approved successfully!'],
+  ['rejectBtn', 'reject', 'Contract rejected.'],
+  ['requestChangesBtn', 'request-changes', 'Changes requested. Contract returned to associate in review.'],
 ];
 
 function setDecisionTarget(target) {
@@ -218,43 +256,37 @@ function setDecisionTarget(target) {
 async function verifyDisplayedSubmission(contract, selection) {
   const label = document.getElementById('modalSigningStatus');
   const retry = document.getElementById('verifySubmissionAgainBtn');
-  const verifyBadge = document.getElementById('attrVerifyBadge');
   selection.displayed = contract;
   retry.hidden = true;
-
   const snapshotId = contract.submission_snapshot?.id;
   if (!snapshotId) {
-    label.textContent = 'Not verified — no signed submission available.';
-    if (verifyBadge) verifyBadge.innerHTML = '<span class="dot dot-down"></span>Not verified';
+    label.textContent = 'No signed frozen submission is available.';
+    if (contract.status === 'escalated') {
+      document.getElementById('modalFindingsAccordion').innerHTML +=
+        '<p class="small text-muted mt-2">This review has no frozen submission. It must be reopened and resubmitted before a decision.</p>';
+    }
     return;
   }
-
   try {
     const state = await api.get(`/contracts/${contract.id}/evidence/${snapshotId}/verify`);
     if (activeContractForDecision !== selection) return;
     const signer = state.signing;
-    if (
-      state.snapshot_id !== snapshotId ||
-      state.stream_id !== contract.id ||
-      !signer ||
-      signer.snapshot_sha256 !== contract.submission_snapshot.sha256
-    ) {
-      label.textContent = 'Not verified — signature mismatch.';
-      if (verifyBadge) verifyBadge.innerHTML = '<span class="dot dot-down"></span>Not verified';
+    if (state.snapshot_id !== snapshotId || state.stream_id !== contract.id || !signer ||
+        signer.snapshot_sha256 !== contract.submission_snapshot.sha256) {
+      label.textContent = 'This submission has no verified individual signature.';
       return;
     }
-
-    const identity = `${signer.associate_name} · ${signer.signed_at}`;
+    const identity = `${signer.associate_name} · Associate · ${signer.organization_name || signer.organization_id} · ${signer.signed_at}`;
     const attrCard = document.getElementById('associateAttributionCard');
     if (attrCard) {
       const findings = selection.findings || [];
-      const editedCount = findings.filter((f) => f.associate_replacement != null).length;
-      const acceptedCount = findings.filter((f) => f.status === 'accepted').length;
-      const dismissedCount = findings.filter((f) => f.status === 'dismissed').length;
+      const editedCount = findings.filter(f => f.associate_replacement != null).length;
+      const acceptedCount = findings.filter(f => f.status === 'accepted').length;
+      const dismissedCount = findings.filter(f => f.status === 'dismissed').length;
       const commentCount = findings.reduce((sum, f) => sum + (f.comments?.length || 0), 0);
       document.getElementById('attrAssociateName').textContent = signer.associate_name || 'Associate';
       document.getElementById('attrAssociateEmail').textContent = signer.associate_email ? `(${signer.associate_email})` : '';
-      document.getElementById('attrChangesSummary').textContent = `${acceptedCount} accepted · ${dismissedCount} dismissed · ${editedCount} edited · ${commentCount} comments`;
+      document.getElementById('attrChangesSummary').textContent = `Changes in this submission: ${acceptedCount} accepted · ${dismissedCount} dismissed · ${editedCount} manual clause rewrite(s) · ${commentCount} comment(s)`;
       document.getElementById('attrKeyFingerprint').textContent = signer.credential_sha256 ? `${signer.credential_sha256.slice(0, 16)}…` : '--';
       document.getElementById('attrSignedAt').textContent = signer.signed_at || '--';
       const qrImg = document.getElementById('attrQrImage');
@@ -265,62 +297,50 @@ async function verifyDisplayedSubmission(contract, selection) {
       }
       attrCard.hidden = false;
     }
-
     if (state.state !== 'VERIFIED_THROUGH_CHECKPOINT') {
-      label.textContent = `${identity} · awaiting checkpoint verification.`;
-      if (verifyBadge) verifyBadge.innerHTML = '<span class="dot dot-warn"></span>Not verified';
+      label.textContent = `${identity} · awaiting independent checkpoint. Refresh to verify.`;
       retry.hidden = false;
       return;
     }
-
-    if (verifyBadge) verifyBadge.innerHTML = '<span class="dot dot-ok"></span>Verified';
-    label.textContent = `Verified · ${identity} · revision ${signer.review_revision}`;
-
+    label.textContent = `${identity} · verified local signature and checkpoint · signed revision ${signer.review_revision}${signer.status === 'VERIFIED_HISTORICAL_KEY_REVOKED' ? ' · key revoked' : ''}`;
     if (state.final_report_sha256 && ['approved', 'rejected'].includes(contract.status)) {
       selection.finalSnapshot = snapshotId;
       document.getElementById('partnerExportReportBtn').disabled = false;
       document.getElementById('partnerEvidenceBundleBtn').hidden = false;
-      document.getElementById('partnerFinalReportStatus').textContent = `Final report v${state.final_report.version} · ${state.final_report.issued_at}`;
+      document.getElementById('partnerFinalReportStatus').textContent = `Final Report Available · v${state.final_report.version} · ${state.final_report.issued_at} · Verified through checkpoint${state.final_report.historical ? ' · Historical artifact' : ''}`;
     }
-
-    if (
-      decisionRole === 'partner' &&
-      contract.status === 'escalated' &&
-      signer.status === 'VERIFIED_LOCAL_SIGNATURE' &&
-      signer.review_revision === contract.review_revision
-    ) {
+    if (decisionRole === 'partner' && contract.status === 'escalated' && signer.status === 'VERIFIED_LOCAL_SIGNATURE' &&
+        signer.review_revision === contract.review_revision) {
       if (signer.partner_id === decisionUserId) {
         const material = state.material_findings || [];
         if (material.length) {
           document.getElementById('materialRiskPanel').hidden = false;
-          document.getElementById('materialRiskSummary').textContent =
-            'Material findings require acknowledgment and rationale for approval: ' +
-            material.map((f) => `${formatClauseTitle(f.category)} (${f.severity})`).join(' · ');
+          document.getElementById('materialRiskSummary').textContent = 'Material findings require acknowledgment and a written rationale for approval. ' +
+            material.map(f => `F${String(f.number).padStart(2, '0')} ${formatClauseTitle(f.category)} (${f.severity}, ${f.disposition}${f.source_review_required ? ', source review required' : ''})`).join(' · ');
         }
-        setDecisionTarget({
-          id: contract.id,
-          review_revision: contract.review_revision,
-          snapshot_id: snapshotId,
-          material: material.length,
-        });
+        setDecisionTarget({ id: contract.id, review_revision: contract.review_revision, snapshot_id: snapshotId, material: material.length });
       } else {
-        label.textContent += ' · assigned to a different partner';
+        label.textContent += ' · assigned to a different Partner';
       }
     }
   } catch (error) {
     if (activeContractForDecision === selection) {
-      label.textContent = `Not verified — ${error.message}`;
-      if (verifyBadge) verifyBadge.innerHTML = '<span class="dot dot-down"></span>Not verified';
+      label.textContent = `Unable to verify the submission. ${error.message}`;
       retry.hidden = false;
     }
   }
 }
 
 function setupDecisionButtons() {
+  const modalEl = document.getElementById('decisionModal');
   setDecisionTarget(null);
   document.getElementById('verifySubmissionAgainBtn').addEventListener('click', () => {
     const selection = activeContractForDecision;
     if (selection?.displayed) openDecisionModal(selection.id);
+  });
+  modalEl.addEventListener('hide.bs.modal', () => {
+    activeContractForDecision = null;
+    setDecisionTarget(null);
   });
 
   for (const [buttonId, action, message] of decisionActions) {
@@ -331,21 +351,12 @@ function setupDecisionButtons() {
       const note = document.getElementById('partnerNoteInput').value.trim();
       const acknowledge = action === 'approve' && target.material > 0;
       if (acknowledge && (!note || !document.getElementById('acknowledgeMaterialRisks').checked)) {
-        showToast('Acknowledge material findings and enter a rationale.', 'info');
+        showToast('Acknowledge the material findings and enter the approval rationale.', 'warning');
         return;
       }
       if (action !== 'approve' && !note) {
-        showToast('Enter a decision note.', 'info');
+        showToast('Please provide a decision note.', 'warning');
         return;
-      }
-      if (action === 'reject') {
-        const ok = await window.UI.confirm({
-          title: 'Reject agreement',
-          message: 'Rejecting this agreement will record a final partner decision.',
-          confirmText: 'Reject',
-          danger: true,
-        });
-        if (!ok) return;
       }
 
       setDecisionTarget(null);
@@ -365,21 +376,19 @@ function setupDecisionButtons() {
           return;
         }
         showToast(message, 'success');
-        if (activeContractForDecision === selection) window.UI.modal.close('decisionModal');
+        if (activeContractForDecision === selection) window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
         await loadContracts();
       } catch (err) {
         if (activeContractForDecision !== selection) return;
         setDecisionTarget(target);
-        showToast('Decision failed: ' + err.message, 'error');
+        showToast('Decision failed: ' + err.message, 'danger');
       }
     });
   }
 
   const exportBtn = document.getElementById('partnerExportReportBtn');
-  for (const [button, artifact, filename] of [
-    [exportBtn, 'report', 'Clausify-Final-Review.pdf'],
-    [document.getElementById('partnerEvidenceBundleBtn'), 'export', 'Clausify-Evidence.tar'],
-  ]) {
+  for (const [button, artifact, filename] of [[exportBtn, 'report', 'Clausify-Final-Review.pdf'],
+    [document.getElementById('partnerEvidenceBundleBtn'), 'export', 'Clausify-Evidence.tar']]) {
     button.addEventListener('click', async () => {
       const selection = activeContractForDecision;
       if (!selection?.finalSnapshot) return;
@@ -399,9 +408,9 @@ function setupDecisionButtons() {
         a.click();
         a.remove();
         window.URL.revokeObjectURL(url);
-        showToast(artifact === 'report' ? 'Final report downloaded.' : 'Evidence downloaded.', 'success');
+        showToast(artifact === 'report' ? 'Verified final report downloaded.' : 'Evidence bundle downloaded.', 'success');
       } catch (err) {
-        showToast('Export failed: ' + err.message, 'error');
+        showToast('Failed to export report: ' + err.message, 'danger');
       } finally {
         if (activeContractForDecision === selection) button.disabled = false;
       }
@@ -418,5 +427,5 @@ function formatClauseTitle(type) {
 }
 
 function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 }

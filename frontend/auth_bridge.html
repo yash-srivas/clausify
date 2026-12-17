@@ -1,23 +1,24 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Signing in — Clausify</title>
-  <script src="/assets/js/theme-init.js"></script>
-  <link rel="stylesheet" href="/assets/css/tokens.css">
-  <link rel="stylesheet" href="/assets/css/ui.css">
+  <title>Session Bridge</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg">
 </head>
-<body data-shell="v2">
-  <main class="container" style="display:flex; align-items:center; justify-content:center; min-height:100vh;">
-    <div id="bridgeStatus" class="card" style="width:100%; max-width:380px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
-      <span class="spinner" aria-hidden="true"></span>
-      <h1 class="h2" id="bridgeTitle">Signing you in...</h1>
-      <p class="text-muted" id="bridgeDesc">Restoring your session.</p>
-      <a href="/login.html" id="bridgeBackBtn" class="btn btn-primary hidden">Back to login</a>
-    </div>
-  </main>
-  <script src="/assets/js/ui.js"></script>
-  <script type="module" src="/assets/js/pages/authBridge.js"></script>
+<body>
+  <script type="module">
+    import { setToken, setUser } from '/assets/js/auth.js';
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const userStr = params.get('user');
+    const redirect = params.get('redirect') || '/associate/dashboard.html';
+
+    if (token && userStr) {
+      setToken(token);
+      setUser(JSON.parse(decodeURIComponent(userStr)));
+      window.location.replace(redirect);
+    }
+  </script>
 </body>
 </html>
+

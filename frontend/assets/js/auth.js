@@ -1,6 +1,16 @@
 /**
  * Auth Module - Role-based access control, token management, and dynamic navbar
  */
+import { openAppearanceModal, toggleMode } from './themeSwitcher.js?v=3.6';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export function getToken() {
   if (typeof window !== 'undefined') {
@@ -84,161 +94,306 @@ export function requireAuth(allowedRoles = []) {
   return user;
 }
 
-function escapeHtml(str) {
-  if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function renderNavbarV2(navPlaceholder, activeKey = '') {
-  const authenticated = isLoggedIn();
-  const user = authenticated ? getUser() : null;
-  const role = user ? user.role : 'guest';
-  const curPref = (typeof window !== 'undefined' && window.__clausifyGetMode)
-    ? window.__clausifyGetMode()
-    : (localStorage.getItem('clausify_mode') || 'light');
-
-  const brandLink = authenticated && user ? getDefaultRedirectForRole(role) : '/';
-  const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : '';
-
-  let desktopLinksHtml = '';
-  let mobileLinksHtml = '';
-  let rightActionsHtml = '';
-
-  if (authenticated && user) {
-    const mattersActive = activeKey === 'associate-dashboard' || activeKey === 'associate-review' || activeKey === 'matters';
-    const approvalsActive = activeKey === 'partner-approvals' || activeKey === 'approvals';
-    const templatesActive = activeKey === 'partner-templates' || activeKey === 'templates';
-    const analyticsActive = activeKey === 'admin-analytics' || activeKey === 'analytics';
-    const usersActive = activeKey === 'admin-users' || activeKey === 'users';
-    const auditActive = activeKey === 'admin-audit' || activeKey === 'audit';
-    const adminChildActive = analyticsActive || usersActive || auditActive;
-
-    desktopLinksHtml = `<a class="nav-link ${mattersActive ? 'is-active' : ''}" href="/associate/dashboard.html">Matters</a>`;
-    mobileLinksHtml = `<a class="nav-link ${mattersActive ? 'is-active' : ''}" href="/associate/dashboard.html">Matters</a>`;
-
-    if (role === 'partner' || role === 'admin') {
-      desktopLinksHtml += `
-        <a class="nav-link ${approvalsActive ? 'is-active' : ''}" href="/partner/approvals.html">Approvals</a>
-        <a class="nav-link ${templatesActive ? 'is-active' : ''}" href="/partner/templates.html">Playbooks</a>
-      `;
-      mobileLinksHtml += `
-        <a class="nav-link ${approvalsActive ? 'is-active' : ''}" href="/partner/approvals.html">Approvals</a>
-        <a class="nav-link ${templatesActive ? 'is-active' : ''}" href="/partner/templates.html">Playbooks</a>
-      `;
-    }
-
-    if (role === 'admin') {
-      desktopLinksHtml += `
-        <div class="dropdown">
-          <button type="button" class="nav-link ${adminChildActive ? 'is-active' : ''}" data-dropdown-toggle>Admin &#9662;</button>
-          <div class="dropdown-menu dropdown-menu-left" role="menu">
-            <a class="dropdown-item ${analyticsActive ? 'is-active' : ''}" href="/admin/analytics.html" role="menuitem">Analytics</a>
-            <a class="dropdown-item ${usersActive ? 'is-active' : ''}" href="/admin/users.html" role="menuitem">Users</a>
-            <a class="dropdown-item ${auditActive ? 'is-active' : ''}" href="/admin/audit.html" role="menuitem">Audit trail</a>
-          </div>
-        </div>
-      `;
-      mobileLinksHtml += `
-        <a class="nav-link ${analyticsActive ? 'is-active' : ''}" href="/admin/analytics.html">Analytics</a>
-        <a class="nav-link ${usersActive ? 'is-active' : ''}" href="/admin/users.html">Users</a>
-        <a class="nav-link ${auditActive ? 'is-active' : ''}" href="/admin/audit.html">Audit trail</a>
-      `;
-    }
-
-    rightActionsHtml = `
-      <div class="dropdown">
-        <button type="button" class="user-menu-trigger" id="userProfileDropdownBtn" data-dropdown-toggle>
-          <span>${escapeHtml(user.name)}</span>
-          <span class="user-role-text">${escapeHtml(roleLabel)}</span>
-          <span aria-hidden="true">&#9662;</span>
-        </button>
-        <div class="dropdown-menu" role="menu">
-          <div class="dropdown-label">Theme</div>
-          <button type="button" class="dropdown-item ${curPref === 'light' ? 'is-active' : ''}" data-set-mode="light" role="menuitem">Light</button>
-          <button type="button" class="dropdown-item ${curPref === 'dark' ? 'is-active' : ''}" data-set-mode="dark" role="menuitem">Dark</button>
-          <button type="button" class="dropdown-item ${curPref === 'system' ? 'is-active' : ''}" data-set-mode="system" role="menuitem">System</button>
-          <div class="dropdown-divider"></div>
-          <a class="dropdown-item" href="/demo.html" role="menuitem">Sandbox</a>
-          <button type="button" class="dropdown-item dropdown-item-danger" id="logoutBtn" role="menuitem">Sign out</button>
-        </div>
-      </div>
-    `;
-
-    mobileLinksHtml += `
-      <div class="dropdown-divider"></div>
-      <a class="nav-link" href="/demo.html">Sandbox</a>
-      <button type="button" class="nav-link" id="mobileLogoutBtn" style="text-align:left; color:var(--sev-high);">Sign out</button>
-    `;
-  } else {
-    const links = [
-      { key: 'public-platform', href: '/', label: 'Platform' },
-      { key: 'public-solutions', href: '/solutions.html', label: 'Solutions' },
-      { key: 'public-standards', href: '/benchmarks.html', label: 'Standards' },
-      { key: 'public-trust', href: '/security.html', label: 'Trust' },
-      { key: 'public-sandbox', href: '/demo.html', label: 'Sandbox' },
-    ];
-    desktopLinksHtml = links
-      .map((l) => `<a class="nav-link ${activeKey === l.key ? 'is-active' : ''}" href="${l.href}">${l.label}</a>`)
-      .join('');
-    mobileLinksHtml = desktopLinksHtml + `
-      <div class="dropdown-divider"></div>
-      <a class="nav-link" href="/login.html">Sign in</a>
-      <a class="btn btn-primary" href="/associate/dashboard.html" style="margin-top:4px;">Launch workspace</a>
-    `;
-    rightActionsHtml = `
-      <a href="/login.html" class="btn btn-ghost btn-sm" id="navAuthBtn">Sign in</a>
-      <a href="/associate/dashboard.html" class="btn btn-primary btn-sm" id="navWorkspaceBtn">Launch workspace</a>
-    `;
-  }
-
-  navPlaceholder.innerHTML = `
-    <header class="site-nav">
-      <div class="site-nav-inner">
-        <div class="nav-left">
-          <a class="nav-brand" href="${brandLink}">Clausify</a>
-          <nav class="nav-links" aria-label="Primary">${desktopLinksHtml}</nav>
-        </div>
-        <div class="nav-actions nav-actions-desktop">${rightActionsHtml}</div>
-        <button type="button" class="nav-toggle" id="navMobileToggle" aria-label="Menu" aria-expanded="false">&#9776;</button>
-      </div>
-      <div class="nav-mobile" id="navMobileMenu">${mobileLinksHtml}</div>
-    </header>
-  `;
-
-  if (window.UI) {
-    window.UI.dropdown.init(navPlaceholder);
-    window.UI.nav.init();
-  }
-
-  navPlaceholder.querySelectorAll('[data-set-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.getAttribute('data-set-mode');
-      if (window.__clausifySetMode) window.__clausifySetMode(next);
-      navPlaceholder.querySelectorAll('[data-set-mode]').forEach((b) => {
-        b.classList.toggle('is-active', b.getAttribute('data-set-mode') === next);
-      });
-      if (window.UI) window.UI.dropdown.closeAll();
-    });
-  });
-
-  const logoutBtn = document.getElementById('logoutBtn');
-  if (logoutBtn) logoutBtn.addEventListener('click', (e) => { e.preventDefault(); logout(); });
-  const mobileLogoutBtn = document.getElementById('mobileLogoutBtn');
-  if (mobileLogoutBtn) mobileLogoutBtn.addEventListener('click', (e) => { e.preventDefault(); logout(); });
-}
-
 export function renderNavbar(activeKey = '') {
   const navPlaceholder = document.getElementById('navbarPlaceholder');
   if (!navPlaceholder) return;
 
-  if (document.body && document.body.getAttribute('data-shell') === 'v2') {
-    renderNavbarV2(navPlaceholder, activeKey);
-    return;
+  const authenticated = isLoggedIn();
+  const user = authenticated ? getUser() : null;
+  const role = user ? user.role : 'guest';
+
+  const curMode = (typeof document !== 'undefined' && document.documentElement.getAttribute('data-mode')) ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('app_mode')) || 'light';
+  const isDark = curMode === 'dark';
+  const modeIconClass = isDark ? 'bi-sun' : 'bi-moon-stars';
+  const modeBtnTitle = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  const modeMenuLabel = isDark ? 'Light Mode' : 'Dark Mode';
+
+  const curTheme = (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme')) ||
+    (typeof localStorage !== 'undefined' && localStorage.getItem('app_theme')) || 'claymorphism';
+
+  const themeNames = {
+    'claymorphism': 'Claymorphism',
+    'material-you': 'Material You',
+    'neo-brutalism': 'Neo-Brutalism',
+    'neumorphism': 'Neumorphism',
+    'glassmorphism': 'Glassmorphism',
+    'monochrome': 'Monochrome'
+  };
+  const curThemeLabel = themeNames[curTheme] || 'Claymorphism';
+
+  let navbarContentHtml = '';
+
+  if (authenticated && user) {
+    // Authenticated User Experience (Associate, Partner, Admin)
+    const roleBadgeClass =
+      role === 'admin'
+        ? 'badge-risk-high'
+        : role === 'partner'
+        ? 'badge-risk-medium'
+        : 'badge-risk-low';
+
+    const safeName = escapeHtml(user.name || 'User');
+    const safeEmail = escapeHtml(user.email || (user.name || 'user').toLowerCase().replace(/\s+/g, '') + '@demo.com');
+    const safeRole = escapeHtml(user.role);
+    const initial = safeName.charAt(0).toUpperCase() || 'U';
+
+    // Workspace links based on role
+    const mattersActive = activeKey === 'associate-dashboard' || activeKey === 'associate-review' || activeKey === 'matters' ? 'active' : '';
+    let workspaceLinksHtml = `
+      <li class="nav-item">
+        <a class="nav-link ${mattersActive}" href="/associate/dashboard.html">
+          <i class="bi bi-file-earmark-text me-1"></i>Matters
+        </a>
+      </li>
+    `;
+
+    if (role === 'partner' || role === 'admin') {
+      const approvalsActive = activeKey === 'partner-approvals' || activeKey === 'approvals' ? 'active' : '';
+      const templatesActive = activeKey === 'partner-templates' || activeKey === 'templates' ? 'active' : '';
+      workspaceLinksHtml += `
+        <li class="nav-item">
+          <a class="nav-link ${approvalsActive}" href="/partner/approvals.html">
+            <i class="bi bi-check2-circle me-1"></i>Approvals
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link ${templatesActive}" href="/partner/templates.html">
+            <i class="bi bi-bookmark-check me-1"></i>Playbooks
+          </a>
+        </li>
+      `;
+    }
+
+    if (role === 'admin') {
+      const analyticsActive = activeKey === 'admin-analytics' || activeKey === 'analytics' ? 'active' : '';
+      const usersActive = activeKey === 'admin-users' || activeKey === 'users' ? 'active' : '';
+      const auditActive = activeKey === 'admin-audit' || activeKey === 'audit' ? 'active' : '';
+      workspaceLinksHtml += `
+        <li class="nav-item">
+          <a class="nav-link ${analyticsActive}" href="/admin/analytics.html">
+            <i class="bi bi-graph-up me-1"></i>Analytics
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link ${usersActive}" href="/admin/users.html">
+            <i class="bi bi-people me-1"></i>Users
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link ${auditActive}" href="/admin/audit.html">
+            <i class="bi bi-shield-check me-1"></i>Audit Trail
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link ${activeKey === 'admin-demo-data' ? 'active' : ''}" href="/admin/demo-data.html">
+            <i class="bi bi-database-fill-gear me-1"></i>Demo Data
+          </a>
+        </li>
+      `;
+    }
+
+    navbarContentHtml = `
+      <div class="collapse navbar-collapse" id="siteNavContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ps-lg-2">
+          ${workspaceLinksHtml}
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <!-- Fast Mode Toggle -->
+          <button id="navModeToggleBtn" class="btn btn-sm btn-nav-mode rounded-circle d-flex align-items-center justify-content-center" type="button" title="${modeBtnTitle}" aria-label="Toggle light or dark mode">
+            <i class="bi ${modeIconClass}" id="navModeIcon"></i>
+          </button>
+
+          <!-- Appearance & Themes Trigger -->
+          <button class="btn btn-sm btn-nav-mode rounded-circle d-flex align-items-center justify-content-center open-appearance-trigger" type="button" title="Appearance & Themes" aria-label="Appearance and themes">
+            <i class="bi bi-sliders"></i>
+          </button>
+
+          <!-- User Profile Dropdown -->
+          <div class="dropdown">
+            <button class="user-profile-pill d-flex align-items-center border-0 px-3 py-1 rounded-pill" id="userProfileDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false" type="button">
+              <div class="user-avatar-circle rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-2" style="width: 28px; height: 28px; font-size: 0.8rem;">
+                ${initial}
+              </div>
+              <span class="user-name-text fw-semibold small me-2 d-none d-md-inline">
+                ${safeName}
+              </span>
+              <span class="badge ${roleBadgeClass} text-uppercase px-2 py-0" style="font-size: 0.65rem;">
+                ${safeRole}
+              </span>
+              <i class="bi bi-chevron-down ms-2 small" style="font-size: 0.75rem;"></i>
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg rounded-3 p-2 user-menu-dropdown" aria-labelledby="userProfileDropdownBtn" style="min-width: 220px;">
+              <!-- User Details -->
+              <li class="px-3 py-2 border-bottom mb-2">
+                <div class="fw-bold text-dark user-menu-name">${safeName}</div>
+                <div class="small text-secondary user-menu-email">${safeEmail}</div>
+                <div class="mt-1"><span class="badge ${roleBadgeClass} text-uppercase" style="font-size: 0.65rem;">${safeRole}</span></div>
+              </li>
+
+              <!-- Appearance -->
+              <li>
+                <button id="openAppearanceBtn" class="dropdown-item rounded-2 py-2 d-flex align-items-center open-appearance-trigger" type="button">
+                  <i class="bi bi-palette2 me-2"></i>Appearance &amp; Themes
+                </button>
+              </li>
+
+              <!-- Sign Out -->
+              <li>
+                <button id="logoutBtn" class="dropdown-item rounded-2 py-2 text-danger d-flex align-items-center">
+                  <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    // Guest / Public Visitor Experience
+    navbarContentHtml = `
+      <div class="collapse navbar-collapse" id="siteNavContent">
+        <div class="ms-auto d-flex align-items-center gap-2">
+          <!-- Fast Mode Toggle -->
+          <button id="navModeToggleBtn" class="btn btn-sm btn-nav-mode rounded-circle d-flex align-items-center justify-content-center" type="button" title="${modeBtnTitle}" aria-label="Toggle light or dark mode">
+            <i class="bi ${modeIconClass}" id="navModeIcon"></i>
+          </button>
+
+          <!-- Subtle Appearance Settings -->
+          <button id="openAppearanceBtn" class="btn btn-sm btn-nav-mode rounded-circle d-flex align-items-center justify-content-center open-appearance-trigger" type="button" title="Appearance & Themes" aria-label="Appearance and themes">
+            <i class="bi bi-sliders"></i>
+          </button>
+
+          <a href="/login.html" class="btn btn-sm btn-nav-auth px-3 py-1.5 fw-semibold" id="navAuthBtn">Sign In</a>
+          <a href="/associate/dashboard.html" class="btn btn-sm btn-primary px-3.5 py-1.5 fw-bold shadow-sm" id="navWorkspaceBtn">
+            Open Workspace <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  const brandLink = authenticated && user ? getDefaultRedirectForRole(role) : '/';
+
+  const navbarHtml = `
+    <nav class="navbar navbar-expand-xl site-navbar navbar-custom sticky-top">
+      <div class="container-fluid px-3 px-xl-4 site-navbar-container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="${brandLink}">
+          <img src="/assets/img/logo.svg" alt="Clausify" width="32" height="32" class="flex-shrink-0">
+          <div class="d-flex flex-column">
+            <span class="fw-bold fs-6 tracking-tight brand-title line-height-1">CLAUSIFY</span>
+            <span class="brand-subtitle small text-uppercase" style="font-size: 0.6rem; letter-spacing: 0.08em;">Legal Risk Intelligence</span>
+          </div>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#siteNavContent" aria-controls="siteNavContent" aria-expanded="false" aria-label="Toggle navigation">
+          <i class="bi bi-list fs-3"></i>
+        </button>
+        ${navbarContentHtml}
+      </div>
+    </nav>
+  `;
+
+  navPlaceholder.innerHTML = navbarHtml;
+
+  // Clean up any residual floating dock widget from past revisions
+  document.querySelectorAll('.theme-switcher-dock, #themeSwitcherDock, .theme-popover-menu').forEach((el) => el.remove());
+
+  // Bind Mode Toggle Handlers
+  const navModeBtn = document.getElementById('navModeToggleBtn');
+  if (navModeBtn && !navModeBtn.dataset.bound) {
+    navModeBtn.dataset.bound = 'true';
+    navModeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      toggleMode();
+    });
+  }
+
+  const menuModeBtn = document.getElementById('menuModeToggleBtn');
+  if (menuModeBtn && !menuModeBtn.dataset.bound) {
+    menuModeBtn.dataset.bound = 'true';
+    menuModeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (window.toggleMode) {
+        window.toggleMode();
+      } else {
+        const next = document.documentElement.getAttribute('data-mode') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-mode', next);
+        document.documentElement.setAttribute('data-bs-theme', next);
+        localStorage.setItem('app_mode', next);
+      }
+    });
+  }
+
+  // Theme Select Handler (Authenticated)
+  const userThemeSelect = document.getElementById('userThemeSelect');
+  if (userThemeSelect) {
+    userThemeSelect.value = curTheme;
+    userThemeSelect.addEventListener('change', (e) => {
+      const selected = e.target.value;
+      if (window.applyTheme) {
+        window.applyTheme(selected);
+      } else {
+        document.documentElement.setAttribute('data-theme', selected);
+        localStorage.setItem('app_theme', selected);
+      }
+    });
+  }
+
+  // Theme Option Buttons
+  document.querySelectorAll('.nav-theme-opt').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const selected = btn.getAttribute('data-theme');
+      if (selected) {
+        if (window.applyTheme) {
+          window.applyTheme(selected);
+        } else {
+          document.documentElement.setAttribute('data-theme', selected);
+          localStorage.setItem('app_theme', selected);
+          const tName = themeNames[selected] || selected;
+          document.querySelectorAll('.nav-theme-current-label, #guestThemeLabel').forEach((el) => {
+            el.innerText = tName;
+          });
+          document.querySelectorAll('.nav-theme-opt').forEach((opt) => {
+            opt.classList.toggle('active', opt.getAttribute('data-theme') === selected);
+          });
+        }
+      }
+    });
+  });
+
+  // Appearance Modal Handler
+  document.querySelectorAll('.open-appearance-trigger, #openAppearanceBtn').forEach((btn) => {
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        openAppearanceModal();
+      });
+    }
+  });
+
+  // Logout Handler
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      logout();
+    });
+  }
+
+  // Diagnostic or verification auto-open
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('opendropdown') === 'true') {
+    setTimeout(() => {
+      const btn = document.getElementById('userProfileDropdownBtn');
+      if (btn && window.bootstrap) {
+        const dd = new window.bootstrap.Dropdown(btn);
+        dd.show();
+      }
+    }, 300);
+  }
 }
 
 export default {

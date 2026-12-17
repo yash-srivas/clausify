@@ -11,8 +11,15 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  const status = err.status || err.statusCode || 500;
-  const code = err.code || (status === 500 ? 'INTERNAL_SERVER_ERROR' : 'ERROR');
+  let status = err.status || err.statusCode || 500;
+  let code = err.code || (status === 500 ? 'INTERNAL_SERVER_ERROR' : 'ERROR');
+  if (err.code === 'LIMIT_FILE_SIZE' || err.type === 'entity.too.large') {
+    status = 413;
+    code = 'PAYLOAD_TOO_LARGE';
+  } else if (err.type === 'entity.parse.failed') {
+    status = 400;
+    code = 'MALFORMED_JSON';
+  }
   const message = err.message || 'An unexpected error occurred';
 
   if (status === 500) {

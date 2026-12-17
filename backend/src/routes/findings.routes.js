@@ -25,7 +25,7 @@ router.post(
   '/:id/comments',
   [
     param('id').isUUID().withMessage('Valid finding UUID is required'),
-    body('body').trim().notEmpty().withMessage('Comment body is required'),
+    body('body').trim().notEmpty().withMessage('Comment body is required').custom(validate.rejectXss('Comment body')),
   ],
   validate,
   findingsController.addComment

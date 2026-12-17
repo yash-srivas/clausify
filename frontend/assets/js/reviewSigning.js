@@ -25,15 +25,15 @@ async function browserKey(account, value) {
 
 function signingDialog() {
   const dialog = document.createElement('dialog');
-  dialog.className = 'cl-dialog';
+  dialog.className = 'rounded-3 border shadow p-4';
   dialog.setAttribute('aria-labelledby', 'review-signing-title');
   dialog.innerHTML = `
-    <form method="dialog" style="padding:24px; display:flex; flex-direction:column; gap:16px;">
-      <h2 id="review-signing-title" class="h2"></h2>
-      <p class="text-sm text-muted" data-description></p>
-      <div class="field" data-field></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button type="button" class="btn btn-secondary" data-cancel>Cancel</button>
+    <form method="dialog" class="d-grid gap-3">
+      <h2 id="review-signing-title" class="h5 mb-0"></h2>
+      <p class="small text-muted mb-0" data-description></p>
+      <div data-field></div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary" data-cancel>Cancel</button>
         <button type="submit" value="continue" class="btn btn-primary" data-continue></button>
       </div>
     </form>`;
@@ -48,7 +48,7 @@ function signingDialog() {
       title.textContent = heading;
       description.textContent = details;
       const text = document.createElement('label');
-      text.className = 'field-label';
+      text.className = 'form-label';
       text.textContent = label;
       text.htmlFor = 'review-signing-field';
       control.id = 'review-signing-field';
@@ -68,7 +68,7 @@ async function proof(dialog, challenge, key, options) {
   input.type = 'password';
   input.inputMode = 'numeric';
   input.autocomplete = 'one-time-code';
-  input.className = 'input';
+  input.className = 'form-control';
   input.pattern = '[0-9]{8}';
   input.maxLength = 8;
   input.required = true;
@@ -130,7 +130,7 @@ export async function signReview(contract) {
     const { partners } = await api.get(`/contracts/${contract.id}/signing/partners`);
     if (!partners.length) throw new Error('Your organization has no active Partner to receive this review.');
     const picker = document.createElement('select');
-    picker.className = 'select';
+    picker.className = 'form-select';
     picker.append(...partners.map(partner => new Option(partner.name, partner.id)));
     const partnerId = await dialog.ask({ heading: 'Sign and submit review', details: 'Choose the Partner authorized to decide this signed revision.',
       label: 'Partner', control: picker, action: 'Continue' });
@@ -178,7 +178,7 @@ export async function signPartnerDecision({ contractId, reviewRevision, snapshot
     const label = decision === 'approved' ? 'Approve' : decision === 'rejected' ? 'Reject' : 'Request Changes';
     return await authorize(dialog, challenge, key, {
       heading: `Sign Partner Decision (${label})`,
-      details: `Enter the 8-digit code sent to ${challenge.masked_email || 'your registered email'} to sign your ${label.toLowerCase()} decision on revision ${reviewRevision}. Your browser signing key binds your identity and rationale to this frozen review.`,
+      details: `Enter the 8-digit code sent to ${challenge.masked_email || 'your registered email'} to sign your ${label.toLowerCase()} decision on revision ${reviewRevision}. Your ECDSA P-256 signature binds your identity and rationale to this frozen review.`,
       action: `Sign & ${label}`,
     }, authorization => api.post(`/contracts/${contractId}/${action}`, {
       ...authorization, note, review_revision: reviewRevision, snapshot_id: snapshotId,

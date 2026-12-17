@@ -50,6 +50,8 @@ router.use(auth);
 router.post(
   '/',
   upload.single('file'),
+  [body('title').optional().custom(validate.rejectXss('Contract title'))],
+  validate,
   contractsController.uploadContract
 );
 

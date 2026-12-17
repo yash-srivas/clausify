@@ -15,10 +15,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-Internal-Key"],
 )
 
 @app.exception_handler(Exception)
@@ -30,7 +30,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 @app.get("/health", response_model=HealthResponse)
-async def health():
+def health():
     db_ok = check_db_health()
     return HealthResponse(
         status="healthy" if db_ok else "degraded",

@@ -25,5 +25,14 @@ const config = {
   maxUploadMb: parseInt(process.env.MAX_UPLOAD_MB, 10) || 20,
 };
 
+if (process.env.NODE_ENV === 'production') {
+  if (!process.env.JWT_SECRET || config.jwtSecret.startsWith('dev-')) {
+    console.warn('[SECURITY WARNING] Default JWT_SECRET is in use in production! Set a strong JWT_SECRET env var.');
+  }
+  if (!process.env.INTERNAL_API_KEY || config.internalApiKey.startsWith('dev-')) {
+    console.warn('[SECURITY WARNING] Default INTERNAL_API_KEY is in use in production! Set a strong INTERNAL_API_KEY env var.');
+  }
+}
+
 module.exports = config;
 

@@ -35,7 +35,7 @@ router.post(
   '/',
   requireRole('partner'),
   [
-    body('name').trim().notEmpty().withMessage('Template name is required'),
+    body('name').trim().notEmpty().withMessage('Template name is required').custom(validate.rejectXss('Template name')),
     body('clauses').optional().isArray().withMessage('Clauses must be an array'),
   ],
   validate,
@@ -47,7 +47,7 @@ router.put(
   requireRole('partner'),
   [
     param('id').matches(UUID_REGEX).withMessage('Valid template UUID is required'),
-    body('name').optional().trim().notEmpty().withMessage('Template name cannot be empty'),
+    body('name').optional().trim().notEmpty().withMessage('Template name cannot be empty').custom(validate.rejectXss('Template name')),
   ],
   validate,
   templatesController.updateTemplate

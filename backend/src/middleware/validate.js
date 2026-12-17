@@ -25,4 +25,16 @@ function validate(req, res, next) {
   next();
 }
 
+const DANGEROUS_HTML_PATTERN = /<\s*script\b|<\s*\/\s*script\s*>|javascript\s*:|on(?:error|load|click|mouseover|focus)\s*=/i;
+
+function rejectXss(fieldName = 'Input') {
+  return (value) => {
+    if (typeof value === 'string' && DANGEROUS_HTML_PATTERN.test(value)) {
+      throw new Error(`${fieldName} contains potentially unsafe HTML or script content`);
+    }
+    return true;
+  };
+}
+
 module.exports = validate;
+module.exports.rejectXss = rejectXss;

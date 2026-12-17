@@ -78,7 +78,7 @@ async function createFinalReport(verified, decision) {
     const snapshotId = verified.result?.snapshot_id;
     const snapshotSha = verified.result?.snapshot_sha256;
     if (snapshotId && snapshotSha) {
-      const baseUrl = (process.env.APP_BASE_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+      const baseUrl = (process.env.APP_BASE_URL || 'http://localhost:3010').replace(/\/$/, '');
       const qrPayload = buildQrCertificateText({
         snapshotId,
         snapshotSha256: snapshotSha,
