@@ -40,9 +40,15 @@ app.use(
 );
 
 // CORS Allow-List
-const allowedOrigins = config.corsOrigin === '*'
-  ? ['http://localhost:3000', 'http://127.0.0.1:3000']
-  : [config.corsOrigin, 'http://localhost:3000', 'http://127.0.0.1:3000'];
+const localOrigins = [
+  `http://localhost:${config.port}`,
+  `http://127.0.0.1:${config.port}`,
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+];
+const allowedOrigins = Array.from(
+  new Set(config.corsOrigin === '*' ? localOrigins : [config.corsOrigin, ...localOrigins])
+);
 
 app.use(
   cors({
